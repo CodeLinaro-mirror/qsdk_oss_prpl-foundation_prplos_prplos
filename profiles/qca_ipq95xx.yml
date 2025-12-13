@@ -1,50 +1,157 @@
 ---
 profiles:
+  - qcom_alxx
   - prpl_freedom
+  - qcom_rdp433
 target: ipq95xx
 subtarget: generic
 external_target: True
 description: Build image for prpl Foundation Freedom board
-feeds:
-  - name: feed_qca
-    uri: https://gitlab.com/prpl-foundation/prplOS/feed-qca.git
-    revision: latest-24.10/ath13.1@2a8dc4b0058cb52de1e6cc9233f61eb76e955684
 
 include:
   - secure_boot_emmc
 
+additional_packages:
+  - feed: packages
+    packages:
+      - i2c-tools
+      - sysstat
+      - u-boot
+      - ntfs-3g
+  - feed: platform_utils
+    packages:
+      - platform_drivers
+      - wififw_mount_script
+      - kmod-sound-soc-ipq
+      - kmod-usb-phy-ipq807x
+      - kmod-usb-dwc3-internal
+      - kmod-usb-dwc3-qcom-internal
+      - kmod-usb-storage
+      - kmod-usb-storage-extras
+      - kmod-usb-storage-uas
+      - kmod-fs-vfat
+      - kmod-fs-ntfs
+      - sysupgrade-helper
+  - feed: wlan_utils
+    packages:
+      - qca-wifi-scripts
+      - wifi-scripts
+      - wlan-telemetry
+  - feed: ssdk
+    packages:
+      - qca-ssdk
+      - qca-ssdk-shell
+  - feed: wlan-internal
+    packages:
+      - kmod-ath12k
+      - kmod-ath11k
+      - kmod-mac80211
+      - qca-cfg80211
+      - hostapd-common
+      - hostapd-utils
+      - wpad-mesh-openssl
+      - iw-full
+      - wireless-freedom
+      - netifd-scripts
+      - ubus
+      - libubox
+      - udebug
+      - samba4
+      - openssh
+  - feed: nss_host
+    packages:
+      - kmod-qca-nss-ppe
+      - kmod-qca-nss-ppe-vp
+      - kmod-qca-nss-ppe-bridge-mgr
+      - kmod-qca-nss-ppe-pppoe-mgr
+      - kmod-qca-nss-ppe-lag-mgr
+      - kmod-qca-nss-ppe-tunipip6
+      - kmod-qca-nss-ppe-gre-mgr
+      - kmod-qca-nss-ppe-vxlanmgr
+      - kmod-qca-nss-ppe-mapt
+      - kmod-qca-nss-ppe-rule
+      - kmod-qca-nss-ppe-qdisc
+      - kmod-qca-nss-ppe-ds
+      - kmod-qca-nss-ppe-mirror-test
+      - kmod-qca-nss-ppe-dsa-mgr
+      - kmod-qca-nss-dp
+      - ppecfg
+      - kmod-aqr-phy
+      - kmod-qca-nss-cfi
+      - kmod-qca-nss-ecm
+      - kmod-qca-nss-phy
+      - kmod-qca-nss-sfe
+      - kmod-emesh-sp
+      - kmod-qca-nss-clients
+      - kmod-qca-nss-ppe-test
+      - kmod-qca-ovsmgr
+      - kmod-nss-udp-st-drv
+      - kmod-qca-nss-crypto
+      - kmod-qca-nss-gmac
+      - kmod-qca-nss-ppe-capwapmgr
+      - kmod-qca-nss-ppe-tun
+      - kmod-nss-userspace-oss
+      - kmod-qca-nss-ppe-clients
+      - kmod-qca-nss-ppe-netlink
+      - kmod-qca-nss-netfn
+      - kmod-qca-net-standby
+      - kmod-qca-nss-nsm
+      - kmod-qca-nss-ppe-dtlsmgr
+      - kmod-qca8k
+      - ftm
+      - myftm
+      - diag
+      - cnssdiag
+      - kmod-qca-nss-netfn-tcpst
+      - nss-tcp-st-cli
+      - nss-udp-st
+      - netstandby-drv
+      - kmod-qca-nss-nsm
+      - mcproxy
+      - kmod-qca-mmap-telemetry
+      - qca-nsm-app
+      - qca-sal-qos-test
+      - qca-sal-rule-test
+      - udp-clf
+      - kmod-qca-nss-ecm-wifi-plugin
+      - ath11k-fwtest
+      - sigma-dut-open
+      - afc
+      - qca-afc-daemon
+
 packages:
-  - ipq95xx
+  - e2fsprogs
+  - uboot-envtools
+  - kmod-leds-gpio
+  - kmod-gpio-button-hotplug
+  - kmod-button-hotplug
+  - kmod-ata-core
+  - kmod-ata-ahci
+  - kmod-ata-ahci-platform
+  - kmod-usb3
+  - kmod-ath12k
+  - kmod-leds-gpio
+  - swconfig
+  - kmod-fs-ext4
+  - losetup
+  - ath-wifi-scripts
+  - kmod-bonding
+  - wpad-mesh-openssl
+  - kmod-pptp
+  - kmod-crypto-authenc
+  - kmod-qca-nss-dscpstats
+  - kmod-qca-nss-macsec
+  - kmod-qca-nss-ppe-vlan-mgr
+  - kmod-qca-nss-ecm-premium
+  - kmod-qca-nss-fls
+  - hostapd-utils
   - wireless-regdb
-  - hostapd-qca-utils
-  - wpa-qca-cli
-  - ath12k-caldata
-  - aq-fw-download
-  - aq_phy
   - qca-ssdk-shell
-  - efr32-boot-config
-  - wireless-freedom
-  - kmod-usb-phy-ipq807x
-  - kmod-usb-dwc3-internal
-  - kmod-usb-dwc3-qcom-internal
-  - kmod-usb-storage
-  - kmod-usb-storage-extras
-  - kmod-usb-storage-uas
-  - kmod-fs-vfat
   - kmod-telemetry-agent
-  - kmod-i2c-mux-pca954x
-  - kmod-gpio-pca953x
-  - kmod-leds-lp5562
-  - freedom-lcm-partitioner
-  - kmod-qca8084
-  - kmod-qca81xx
-  - kmod-qca8xxx-phc
-  - kmod-ppp
-  - kmod-pppoe
-  - kmod-ath11k
-  - kmod-qca-nss-pppoe-mgr
-  - kmod-qca-nss-gre-mgr
-  - ppecfg
+  - kmod-bootconfig
+  - wpa-cli
+  - ethtool
+  - tcpdump
   - taskset
   - kmod-qca-nss-ppe-pppoe-mgr
   - kmod-qca-nss-ppe-gre-mgr
@@ -57,15 +164,50 @@ packages:
 
 diffconfig: |
   CONFIG_BUSYBOX_CUSTOM=y
-  CONFIG_BUSYBOX_CONFIG_I2CSET=y
-  CONFIG_PACKAGE_ATH_DEBUG=y
-  # CONFIG_PACKAGE_wififw_mount_script is not set
+  CONFIG_TARGET_ipq95xx_generic_DEVICE_qcom_alxx=y
+  CONFIG_KERNEL_HWMON=y
+  CONFIG_BUSYBOX_CONFIG_USLEEP=y
+  CONFIG_BUSYBOX_CONFIG_BLOCKDEV=y
+  CONFIG_BUSYBOX_CONFIG_TFTPD=y
+  CONFIG_BUSYBOX_CONFIG_FEATURE_TFTP_GET=y
+  CONFIG_BUSYBOX_CONFIG_FEATURE_TFTP_PUT=y
+  CONFIG_BUSYBOX_CONFIG_TFTP=y
+  CONFIG_BUSYBOX_CONFIG_TELNET=y
+  CONFIG_BUSYBOX_CONFIG_DEVMEM=y
+  CONFIG_DEBUG=y
+  CONFIG_KERNEL_UBIFS_FS_SECURITY=y
+  CONFIG_KERNEL_DYNAMIC_DEBUG=y
+  # CONFIG_KERNEL_DEBUG_INFO_REDUCED is not set
+  CONFIG_WPA_MSG_MIN_PRIORITY=0
+  CONFIG_ATH_USER_REGD=y
+  CONFIG_KERNEL_CPU_THERMAL=y
+  CONFIG_KERNEL_CPU_FREQ_THERMAL=y
+  CONFIG_IPERF_ENABLE_MULTICAST=y
+  CONFIG_KERNEL_DEBUG_ATOMIC_SLEEP=y
+  CONFIG_KERNEL_DEBUG_GPIO=y
+  CONFIG_KERNEL_DEVMEM=y
+  CONFIG_KERNEL_PERF_EVENTS=y
   # CONFIG_KERNEL_SWAP is not set
+  CONFIG_PACKAGE_ATH_DEBUG=y
   CONFIG_PACKAGE_ppecfg=y
   CONFIG_PACKAGE_libnl-ppe=y
+  CONFIG_PACKAGE_ppecfg=y
+  CONFIG_PACKAGE_libnl-ppe=y
+  CONFIG_PACKAGE_mcastd-noforward=n
+  CONFIG_PACKAGE_tr181-mcastd=n
+  CONFIG_PACKAGE_perf=m
+  CONFIG_PACKAGE_libtraceevent=m
+  CONFIG_PACKAGE_libunwind=m
+  CONFIG_PACKAGE_lldpd=y
   CONFIG_PACKAGE_kmod-qseecom=m
   CONFIG_BUSYBOX_CONFIG_DEVMEM=y
   CONFIG_IMAGEGENERATOR_BOARD="qca_ipq95xx_freedom"
   CONFIG_SAH_LIB_MFG_RO_PART_FILE="/dev/mmcblk0p30"
   CONFIG_SWUPDATE_TARGET_HW_VERSION="freedom:1.0"
   CONFIG_FWI_FLASH_PARTITIONS="u-boot,kernel,rootfs"
+  CONFIG_PACKAGE_samba4-server=m
+  CONFIG_PACKAGE_openssh-sftp-server=m
+  CONFIG_LOCALMIRROR="https://sources.cdn.openwrt.org/"
+  CONFIG_PACKAGE_afc-open=m
+  CONFIG_PACKAGE_qca-afc-daemon-open=m
+  CONFIG_MAKE_TOOLCHAIN=y
