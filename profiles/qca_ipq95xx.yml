@@ -37,7 +37,6 @@ additional_packages:
   - feed: wlan_utils
     packages:
       - qca-wifi-scripts
-      - wifi-scripts
       - wlan-telemetry
   - feed: ssdk
     packages:
@@ -181,6 +180,7 @@ packages:
   - wifi-helper-scripts
   - kmod-input-gpio-keys-polled
   - freedom-lcm-partitioner
+  - wifi-scripts
 
 diffconfig: |
   CONFIG_BUSYBOX_CUSTOM=y
