@@ -191,6 +191,7 @@ packages:
   - kmod-input-gpio-keys-polled
   - freedom-lcm-partitioner
   - wifi-scripts
+  - kmod-nft-netdev
 
 diffconfig: |
   CONFIG_BUSYBOX_CUSTOM=y
