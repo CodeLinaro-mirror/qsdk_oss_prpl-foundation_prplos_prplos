@@ -243,3 +243,5 @@ diffconfig: |
   CONFIG_PACKAGE_strongswan-full=m
   CONFIG_PREINITOPT=y
   CONFIG_TARGET_PREINIT_TIMEOUT=0
+  CONFIG_PACKAGE_kmod-mhitest_mod=m
+  CONFIG_PACKAGE_kmod-qmi_sample_client=m
