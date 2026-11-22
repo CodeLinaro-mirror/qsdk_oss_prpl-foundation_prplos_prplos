@@ -20,3 +20,4 @@ diffconfig: |
           CONFIG_PRPL_CPE_OPMODE_EXTENDER=y
           CONFIG_USP_DISCOVERY_SUPPORT_MQTT_MTP=y
           CONFIG_USP_DISCOVERY_SUPPORT_STOMP_MTP=y
+          CONFIG_PACKAGE_image-authentication=n
