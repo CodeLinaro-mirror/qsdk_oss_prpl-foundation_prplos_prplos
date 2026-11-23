@@ -3,23 +3,18 @@ description: Common configuration for secure eMMC boot with swupdate A/B partiti
 
 packages:
   - fdt-utils
-  - imagegenerator
-  - initramfs-generator
   - kmod-crypto-user
   - kmod-keys-encrypted
   - kmod-sysregister
   - libfdt
   - libubootenv
   - losetup
-  - mod-fwi-swupdate
   - sysupgrade-prpl
-  - readmfg
   - swupdate
-  - uboot-tools
 
 diffconfig: |
   CONFIG_EXTERNAL_CPIO=""
-  CONFIG_TARGET_SECURE_INITRAMFS=y
+  CONFIG_TARGET_SECURE_INITRAMFS=n
   CONFIG_TARGET_SECURE_INITRAMFS_COMPRESSION_GZIP=y
   CONFIG_INITRAMFS_GENERATOR_FLASH_TYPE_EMMC=y
   CONFIG_INITRAMFS_GENERATOR_ROOTFS_SIG_PRELOAD=y
