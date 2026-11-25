@@ -8,9 +8,6 @@ subtarget: generic
 external_target: True
 description: Build image for prpl Foundation Freedom board
 
-include:
-  - secure_boot_emmc
-
 additional_packages:
   - feed: packages
     packages:
@@ -207,6 +204,8 @@ packages:
   - kmod-nft-netdev
 
 diffconfig: |
+  CONFIG_TARGET_ROOTFS_INITRAMFS=y
+  CONFIG_TARGET_INITRAMFS_COMPRESSION_NONE=y
   CONFIG_BUSYBOX_CUSTOM=y
   CONFIG_KERNEL_HWMON=y
   CONFIG_BUSYBOX_CONFIG_USLEEP=y
