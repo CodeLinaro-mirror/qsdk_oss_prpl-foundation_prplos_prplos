@@ -3,7 +3,7 @@
 # Copyright (C) 2006-2020 OpenWrt.org
 
 __package_mk:=1
-
+PKG_SOURCE_SUBMODULES:=skip
 all: $(if $(DUMP),dumpinfo,$(if $(CHECK),check,compile))
 
 include $(INCLUDE_DIR)/download.mk
