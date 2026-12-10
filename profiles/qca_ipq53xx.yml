@@ -249,3 +249,5 @@ diffconfig: |
   CONFIG_PACKAGE_kmod-qca-nss-eip=y
   CONFIG_PACKAGE_kmod-qca-nss-eip-crypto=y
   CONFIG_PACKAGE_kmod-qca-nss-eip-ipsec=y
+  CONFIG_PRPLMESH_ENABLE_UNIT_TESTS=n
+  CONFIG_PACKAGE_prplmesh-unit-tests=n
