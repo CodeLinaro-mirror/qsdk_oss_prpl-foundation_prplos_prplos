@@ -1,0 +1,843 @@
+---
+profiles:
+  - qcom_db-hm01.1
+  - qcom_db-hm02.1
+  - qcom_rdp497
+  - qcom_rdp498
+  - qcom_rdp499
+  - qcom_rdp500
+  - qcom_rdp501
+  - qcom_rdp502
+  - qcom_rdp503
+  - qcom_rdp504
+  - qcom_rdp505
+  - qcom_rdp511
+  - qcom_rdp512
+  - qcom_rdp535
+  - qcom_emulation-fbc
+target: ipq52xx
+subtarget: generic
+subtarget_suffix: _32
+external_target: True
+description: Build image for prpl Foundation Freedom board
+
+additional_packages:
+  - feed: packages
+    packages:
+      - i2c-tools
+      - sysstat
+      - u-boot
+      - u-boot-2025
+  - feed: wlan-internal
+    packages:
+      - kmod-ath12k
+      - kmod-mac80211
+      - qca-cfg80211
+      - iw-full
+      - wireless-freedom
+      - netifd-scripts
+      - libubox
+      - ubus
+      - udebug
+      - openssh
+  - feed: feed_qca
+    packages:
+      - platform_drivers
+      - wififw_mount_script
+      - kmod-sound-soc-ipq
+      - qca-wifi-scripts
+      - wifi-scripts
+      - kmod-qca-nss-dp
+      - kmod-qca-nss-flowmgr
+      - kmod-qca-nss-macsec
+      - kmod-qca-nss-phy
+      - kmod-qca-nss-ppe
+      - kmod-qca-nss-ppe-bridge-mgr
+      - kmod-qca-nss-ppe-ds
+      - kmod-qca-nss-ppe-dsa-mgr
+      - kmod-qca-nss-ppe-netlink
+      - kmod-qca-nss-ppe-pppoe-mgr
+      - kmod-qca-nss-ppe-rule
+      - kmod-qca-nss-ppe-vlan-mgr
+      - kmod-qca-nss-ppe-vp
+      - kmod-qca-nss-netfn-sk-offload
+      - kmod-qca-nss-ppe-ath-clients
+      - kmod-qca-wifi-nss-plugins
+      - kmod-qca-ovsmgr
+      - kmod-qca-ssdk-nohnat
+      - qca-ssdk-shell
+      - kmod-qca8084
+      - kmod-qcom-lnx-phy
+      - kmod-qcom-lnx-phy-macsec
+      - kmod-qca8xxx-phc
+      - ppecfg
+      - kmod-emesh-sp
+      - kmod-nss-userspace-oss
+      - kmod-qca8k
+      - kmod-qce2k
+      - kmod-ath12k
+      - kmod-ath11k
+      - kmod-qca-ovsmgr
+      - kmod-macvlan
+      - wpad-mesh-openssl
+      - wpad-macsec
+      - hostapd-common
+      - hostapd-utils
+      - ath-wifi-scripts
+      - wpa-cli
+      - wlan-telemetry
+      - wireless-regdb
+      - kmod-telemetry-agent
+      - wpa-cli
+      - ftm
+      - myftm
+      - diag
+      - cnssdiag
+      - sysupgrade-helper
+      - netstandby-drv
+      - kmod-rsrcmgr-netstandby-drv
+      - kmod-qca-mdio
+      - kmod-qca-debug-uio
+      - qca-sal-qos-test
+      - qca-sal-rule-test
+      - qca-sal-rule
+      - udp-clf
+      - kmod-qca-nss-ecm-wifi-plugin
+      - ath11k-fwtest
+      - ath11k-qdss
+      - kmod-aqr-phy
+      - sigma-dut-open
+      - athdiag
+      - pm-utils
+      - qti-license-pfm
+      - omci-pon
+      - nss-pon-drv
+      - memory-dashboard
+      - mem-profile
+      - qca-cfg80211tool
+      - wifitelemetry
+      - control-app-open
+      - onu-hal-agent
+      - optee-client
+      - qca-acfg
+
+packages:
+  - e2fsprogs
+  - uboot-envtools
+  - kmod-leds-gpio
+  - kmod-gpio-button-hotplug
+  - kmod-button-hotplug
+  - kmod-ata-ahci-platform
+  - kmod-usb3
+  - kmod-leds-gpio
+  - swconfig
+  - losetup
+  - kmod-bonding
+  - kmod-pptp
+  - kmod-bootconfig
+  - linuxptp
+  - ethtool
+  - freedom-lcm-partitioner
+
+diffconfig: |
+  CONFIG_TARGET_INITRAMFS_COMPRESSION_LZMA=y
+  CONFIG_EXTERNAL_LINUX_CONFIG_NAME="config-lowmem"
+  CONFIG_BUSYBOX_CUSTOM=y
+  CONFIG_KERNEL_HWMON=y
+  CONFIG_BUSYBOX_CONFIG_USLEEP=y
+  CONFIG_BUSYBOX_CONFIG_TFTPD=y
+  CONFIG_BUSYBOX_CONFIG_FEATURE_TFTP_GET=y
+  CONFIG_BUSYBOX_CONFIG_FEATURE_TFTP_PUT=y
+  CONFIG_BUSYBOX_CONFIG_TFTP=y
+  CONFIG_BUSYBOX_CONFIG_TELNET=y
+  CONFIG_BUSYBOX_CONFIG_ARPING=y
+  CONFIG_BUSYBOX_CONFIG_DEVMEM=y
+  CONFIG_KERNEL_UBIFS_FS_SECURITY=y
+  # CONFIG_KERNEL_DEBUG_INFO_REDUCED is not set
+  CONFIG_WPA_MSG_MIN_PRIORITY=0
+  CONFIG_ATH_USER_REGD=y
+  CONFIG_KERNEL_CPU_THERMAL=y
+  CONFIG_KERNEL_CPU_FREQ_THERMAL=y
+  CONFIG_IPERF_ENABLE_MULTICAST=y
+  CONFIG_KERNEL_DEBUG_ATOMIC_SLEEP=y
+  CONFIG_KERNEL_DEVMEM=y
+  CONFIG_KERNEL_PERF_EVENTS=y
+  CONFIG_KERNEL_SWAP=y
+  CONFIG_PACKAGE_ATH_DEBUG=y
+  CONFIG_PACKAGE_ppecfg=y
+  CONFIG_PACKAGE_libnl-ppe=y
+  CONFIG_PACKAGE_mcastd-noforward=n
+  CONFIG_PACKAGE_tr181-mcastd=n
+  CONFIG_PACKAGE_perf=m
+  CONFIG_PACKAGE_libtraceevent=m
+  CONFIG_PACKAGE_libunwind=m
+  CONFIG_PACKAGE_lldpd=y
+  CONFIG_PACKAGE_kmod-qseecom=m
+  CONFIG_PACKAGE_pm-utils=m
+  CONFIG_PACKAGE_qti-license-pfm=m
+  CONFIG_PACKAGE_openssh-sftp-server=m
+  CONFIG_LOCALMIRROR="https://sources.cdn.openwrt.org/"
+  # CONFIG_PACKAGE_afc-open is not set
+  # CONFIG_PACKAGE_qca-afc-daemon-open is not set
+  CONFIG_PACKAGE_qca-thermal-engine=m
+  # CONFIG_PACKAGE_kmod-br-netfilter is not set
+  # CONFIG_PACKAGE_kmod-ipt-nflog is not set
+  # CONFIG_PACKAGE_kmod-ipt-hashlimit is not set
+  # CONFIG_PACKAGE_kmod-ipt-filter is not set
+  # CONFIG_PACKAGE_kmod-ipt-tproxy is not set
+  # CONFIG_PACKAGE_kmod-tun is not set
+  # CONFIG_PACKAGE_kmod-ipt-offload is not set
+  # CONFIG_PACKAGE_kmod-ipt-socket is not set
+  CONFIG_PREINITOPT=y
+  CONFIG_TARGET_PREINIT_TIMEOUT=0
+  CONFIG_PACKAGE_kmod-mhitest_mod=m
+  CONFIG_PACKAGE_kmod-qmi_sample_client=m
+  CONFIG_KERNEL_ARCH_IPQ256M=y
+  CONFIG_KERNEL_ALLOC_SKB_PAGE_FRAG_DISABLE=y
+  CONFIG_KERNEL_IPQ_MEM_PROFILE=256
+  CONFIG_KERNEL_SKB_FIXED_SIZE_2K=y
+  # CONFIG_PACKAGE_kmod-usb-uas is not set
+  # CONFIG_BUSYBOX_CONFIG_BLOCKDEV is not set
+  # CONFIG_BUSYBOX_CONFIG_FLOAT_DURATION is not set
+  # CONFIG_BUSYBOX_CONFIG_GETOPT is not set
+  # CONFIG_DEBUG is not set
+  # CONFIG_DROPBEAR_ECC is not set
+  # CONFIG_GCC_DEFAULT_PIE is not set
+  # CONFIG_INCLUDE_CONFIG is not set
+  # CONFIG_JSON_CYCLONEDX_SBOM is not set
+  # CONFIG_KERNEL_CC_STACKPROTECTOR_STRONG is not set
+  # CONFIG_KERNEL_CGROUPS is not set
+  # CONFIG_KERNEL_DEBUG_GPIO is not set
+  # CONFIG_KERNEL_DYNAMIC_DEBUG is not set
+  # CONFIG_KERNEL_ELF_CORE is not set
+  # CONFIG_KERNEL_FANOTIFY is not set
+  # CONFIG_KERNEL_FHANDLE is not set
+  # CONFIG_KERNEL_KEYS is not set
+  # CONFIG_KERNEL_NAMESPACES is not set
+  # CONFIG_KERNEL_POSIX_MQUEUE is not set
+  # CONFIG_KERNEL_STACKPROTECTOR is not set
+  # CONFIG_KERNEL_STACKPROTECTOR_STRONG is not set
+  # CONFIG_KERNEL_WERROR is not set
+  # CONFIG_LIBCURL_OPENSSL is not set
+  # CONFIG_MAKE_TOOLCHAIN is not set
+  # CONFIG_PACKAGE_bird2 is not set
+  # CONFIG_PACKAGE_bird2c is not set
+  # CONFIG_PACKAGE_libarchive is not set
+  # CONFIG_PACKAGE_libdbi is not set
+  # CONFIG_PACKAGE_libgcrypt is not set
+  # CONFIG_PACKAGE_libip4tc is not set
+  # CONFIG_PACKAGE_libip6tc is not set
+  # CONFIG_PACKAGE_libipset is not set
+  # CONFIG_PACKAGE_libiptext is not set
+  # CONFIG_PACKAGE_libiptext6 is not set
+  # CONFIG_PACKAGE_libnfnetlink is not set
+  # CONFIG_PACKAGE_libxml2 is not set
+  # CONFIG_PACKAGE_sgdisk is not set
+  # CONFIG_PACKAGE_strongswan is not set
+  # CONFIG_PACKAGE_sudo is not set
+  # CONFIG_PACKAGE_yajl is not set
+  # CONFIG_TARGET_ipq54xx_ipq54xx_32_DEVICE_qcom_maxx is not set
+  # CONFIG_VERSIONOPT is not set
+  CONFIG_PACKAGE_curl=m
+  CONFIG_PACKAGE_glib2=m
+  CONFIG_PACKAGE_ivykis=m
+  CONFIG_PACKAGE_libacl=m
+  CONFIG_PACKAGE_libattr=m
+  CONFIG_PACKAGE_libbz2=m
+  CONFIG_PACKAGE_libcurl=m
+  CONFIG_PACKAGE_libexpat=m
+  CONFIG_PACKAGE_libffi=m
+  CONFIG_PACKAGE_libgmp=m
+  CONFIG_PACKAGE_libncurses=m
+  CONFIG_PACKAGE_libnghttp2=m
+  CONFIG_PACKAGE_libpcre2=m
+  CONFIG_PACKAGE_libpopt=m
+  CONFIG_PACKAGE_libreadline=m
+  CONFIG_PACKAGE_logrotate=m
+  CONFIG_PACKAGE_terminfo=m
+  CONFIG_PACKAGE_unzip=m
+  # CONFIG_PACKAGE_ebtables-legacy is not set
+  # CONFIG_PACKAGE_ip6tables-extra is not set
+  # CONFIG_PACKAGE_ip6tables-zz-legacy is not set
+  # CONFIG_PACKAGE_iptables-mod-conntrack-extra is not set
+  # CONFIG_PACKAGE_iptables-mod-ipopt is not set
+  # CONFIG_PACKAGE_iptables-mod-ipsec is not set
+  # CONFIG_PACKAGE_iptables-zz-legacy is not set
+  # CONFIG_PACKAGE_kmod-ata-ahci is not set
+  # CONFIG_PACKAGE_kmod-ata-core is not set
+  # CONFIG_PACKAGE_kmod-crypto-authenc is not set
+  # CONFIG_PACKAGE_kmod-crypto-cbc is not set
+  # CONFIG_PACKAGE_kmod-crypto-deflate is not set
+  # CONFIG_PACKAGE_kmod-crypto-des is not set
+  # CONFIG_PACKAGE_kmod-crypto-echainiv is not set
+  # CONFIG_PACKAGE_kmod-crypto-kpp is not set
+  CONFIG_PACKAGE_kmod-crypto-md5=m
+  CONFIG_PACKAGE_kmod-crypto-sha1=m
+  CONFIG_PACKAGE_kmod-ebtables=m
+  CONFIG_PACKAGE_kmod-fuse=m
+  # CONFIG_PACKAGE_kmod-gre6 is not set
+  # CONFIG_PACKAGE_kmod-ifb is not set
+  # CONFIG_PACKAGE_kmod-input-evdev is not set
+  # CONFIG_PACKAGE_kmod-input-gpio-keys is not set
+  # CONFIG_PACKAGE_kmod-ip6-tunnel is not set
+  # CONFIG_PACKAGE_kmod-ip6tables is not set
+  # CONFIG_PACKAGE_kmod-ip6tables-extra is not set
+  # CONFIG_PACKAGE_kmod-ipsec is not set
+  # CONFIG_PACKAGE_kmod-ipt-ipopt is not set
+  # CONFIG_PACKAGE_kmod-ipt-ipsec is not set
+  # CONFIG_PACKAGE_kmod-ipt-ipset is not set
+  # CONFIG_PACKAGE_kmod-ipt-nat is not set
+  # CONFIG_PACKAGE_kmod-ipt-nat6 is not set
+  # CONFIG_PACKAGE_kmod-ipt-nfqueue is not set
+  # CONFIG_PACKAGE_kmod-ipt-raw is not set
+  # CONFIG_PACKAGE_kmod-ipt-raw6 is not set
+  # CONFIG_PACKAGE_kmod-iptunnel6 is not set
+  # CONFIG_PACKAGE_kmod-lib-textsearch is not set
+  # CONFIG_PACKAGE_kmod-nf-ipt6 is not set
+  # CONFIG_PACKAGE_kmod-nf-nathelper is not set
+  # CONFIG_PACKAGE_kmod-nf-nathelper-extra is not set
+  # CONFIG_PACKAGE_kmod-nf-socket is not set
+  # CONFIG_PACKAGE_kmod-nf-tproxy is not set
+  # CONFIG_PACKAGE_kmod-nfnetlink-log is not set
+  # CONFIG_PACKAGE_kmod-nfnetlink-queue is not set
+  # CONFIG_PACKAGE_kmod-sched is not set
+  # CONFIG_PACKAGE_kmod-sched-act-vlan is not set
+  # CONFIG_PACKAGE_kmod-sched-core is not set
+  # CONFIG_PACKAGE_kmod-sched-flower is not set
+  # CONFIG_PACKAGE_kmod-sched-prio is not set
+  # CONFIG_PACKAGE_kmod-scsi-core is not set
+  # CONFIG_PACKAGE_kmod-usb-dwc3-internal is not set
+  # CONFIG_PACKAGE_kmod-usb-dwc3-qcom-internal is not set
+  # CONFIG_PACKAGE_kmod-usb-phy-ipq807x is not set
+  # CONFIG_PACKAGE_kmod-wireguard is not set
+  # CONFIG_PACKAGE_libcap-ng is not set
+  # CONFIG_PACKAGE_libgpg-error is not set
+  # CONFIG_PACKAGE_libnetfilter-queue is not set
+  # CONFIG_PACKAGE_libprotobuf-c is not set
+  # CONFIG_PACKAGE_libustream-openssl is not set
+  CONFIG_PACKAGE_ntfs-3g=m
+  # CONFIG_PACKAGE_procps-ng is not set
+  CONFIG_PACKAGE_syslog-ng=m
+  # CONFIG_PACKAGE_tc-tiny is not set
+  # CONFIG_PACKAGE_wireguard-tools is not set
+  # CONFIG_PACKAGE_xtables-legacy is not set
+  # CONFIG_PACKAGE_ip6tables-nft is not set
+  # CONFIG_PACKAGE_iptables-nft is not set
+  # CONFIG_PACKAGE_kmod-nft-compat is not set
+  # CONFIG_PACKAGE_libiptext-nft is not set
+  # CONFIG_PACKAGE_xtables-nft is not set
+  CONFIG_COLLECT_KERNEL_DEBUG=y
+  CONFIG_COREMARK_OPTIMIZE_O3=y
+  CONFIG_FEED_afc=y
+  CONFIG_FEED_ai_cloud_agent=y
+  CONFIG_FEED_ai_cloud_lib=y
+  CONFIG_FEED_art2=y
+  CONFIG_FEED_athdiag=y
+  CONFIG_FEED_athtestcmd=y
+  CONFIG_FEED_bluetopia=y
+  CONFIG_FEED_bootloader=y
+  CONFIG_FEED_btdaemon=y
+  CONFIG_FEED_container_apis=y
+  CONFIG_FEED_container_interfaces=y
+  CONFIG_FEED_control_app_open=y
+  CONFIG_FEED_data_modem_monitor=y
+  CONFIG_FEED_em_ext_ctrl=y
+  CONFIG_FEED_fault_detection=y
+  CONFIG_FEED_healthmonitor=y
+  CONFIG_FEED_hyfi=y
+  CONFIG_FEED_hyfi_oss=y
+  CONFIG_FEED_ieee1905_security=y
+  CONFIG_FEED_kickstart=y
+  CONFIG_FEED_libmmap_telemetry=y
+  CONFIG_FEED_lte_data_oss=y
+  CONFIG_FEED_lte_data_prop=y
+  CONFIG_FEED_minidump=y
+  CONFIG_FEED_networking=y
+  CONFIG_FEED_nss=y
+  CONFIG_FEED_nss_cust=y
+  CONFIG_FEED_nss_flowid=y
+  CONFIG_FEED_nss_host=y
+  CONFIG_FEED_nss_prop=y
+  CONFIG_FEED_nss_sap=y
+  CONFIG_FEED_nss_userspace=y
+  CONFIG_FEED_odd=y
+  CONFIG_FEED_opensync=y
+  CONFIG_FEED_openwrt_tools=y
+  CONFIG_FEED_optic_apps_oss=y
+  CONFIG_FEED_optic_apps_prop=y
+  CONFIG_FEED_optic_drivers_oss=y
+  CONFIG_FEED_optic_drivers_prop=y
+  CONFIG_FEED_platform_utils=y
+  CONFIG_FEED_powerboost=y
+  CONFIG_FEED_qca=y
+  CONFIG_FEED_qca_afc_daemon=y
+  CONFIG_FEED_qca_cp=y
+  CONFIG_FEED_qca_debug_uio=y
+  CONFIG_FEED_qca_ezmesh=y
+  CONFIG_FEED_qca_hk=y
+  CONFIG_FEED_qca_lib=y
+  CONFIG_FEED_qca_mad=y
+  CONFIG_FEED_qca_mcs=y
+  CONFIG_FEED_qca_openwrt_tools=y
+  CONFIG_FEED_qca_platform_utils=y
+  CONFIG_FEED_qca_rptr_mgr=y
+  CONFIG_FEED_qca_rsrcmgr=y
+  CONFIG_FEED_qca_son_mem_debug=y
+  CONFIG_FEED_qca_wapi=y
+  CONFIG_FEED_qca_wifi_apps=y
+  CONFIG_FEED_qca_wifi_unit_test=y
+  CONFIG_FEED_qcom_utils_internal=y
+  CONFIG_FEED_qmesh_apps=y
+  CONFIG_FEED_qmesh_lib=y
+  CONFIG_FEED_qti_data_logger=y
+  CONFIG_FEED_qwes_tools=y
+  CONFIG_FEED_sigma_dut=y
+  CONFIG_FEED_sigma_dut_open=y
+  CONFIG_FEED_snpe=y
+  CONFIG_FEED_spt=y
+  CONFIG_FEED_ssdk=y
+  CONFIG_FEED_udp_clf=y
+  CONFIG_FEED_wapid=y
+  CONFIG_FEED_wapid_cfg80211_internal=y
+  CONFIG_FEED_whc=y
+  CONFIG_FEED_wifi_debug_tools=y
+  CONFIG_FEED_wifi_fw_headers=y
+  CONFIG_FEED_winai=y
+  CONFIG_FEED_wlan=y
+  CONFIG_FEED_wlan_hostapd=y
+  CONFIG_FEED_wlan_open=y
+  CONFIG_FEED_wlan_utils=y
+  CONFIG_GNUTLS_ALPN=y
+  CONFIG_GNUTLS_ANON=y
+  CONFIG_GNUTLS_DTLS_SRTP=y
+  CONFIG_GNUTLS_HEARTBEAT=y
+  CONFIG_GNUTLS_OCSP=y
+  CONFIG_GNUTLS_PSK=y
+  CONFIG_HAS_LUAJIT_ARCH=y
+  CONFIG_IFACE_SUPPORT_CFG80211=y
+  CONFIG_KERNEL_CC_STACKPROTECTOR_NONE=y
+  CONFIG_LIBCURL_MBEDTLS=y
+  CONFIG_LUA_ECO_MBEDTLS=y
+  CONFIG_LUCI_CSSTIDY=y
+  CONFIG_LUCI_JSMIN=y
+  CONFIG_MBEDTLS_AES_C=y
+  CONFIG_MBEDTLS_CMAC_C=y
+  CONFIG_MBEDTLS_DES_C=y
+  CONFIG_MBEDTLS_ECP_DP_CURVE25519_ENABLED=y
+  CONFIG_MBEDTLS_ECP_DP_SECP256K1_ENABLED=y
+  CONFIG_MBEDTLS_ECP_DP_SECP256R1_ENABLED=y
+  CONFIG_MBEDTLS_ECP_DP_SECP384R1_ENABLED=y
+  CONFIG_MBEDTLS_ECP_DP_SECP521R1_ENABLED=y
+  CONFIG_MBEDTLS_ENTROPY_FORCE_SHA256=y
+  CONFIG_MBEDTLS_GCM_C=y
+  CONFIG_MBEDTLS_HKDF_C=y
+  CONFIG_MBEDTLS_KEY_EXCHANGE_ECDHE_ECDSA_ENABLED=y
+  CONFIG_MBEDTLS_KEY_EXCHANGE_ECDHE_PSK_ENABLED=y
+  CONFIG_MBEDTLS_KEY_EXCHANGE_ECDHE_RSA_ENABLED=y
+  CONFIG_MBEDTLS_KEY_EXCHANGE_PSK_ENABLED=y
+  CONFIG_MBEDTLS_NIST_KW_C=y
+  CONFIG_MBEDTLS_PSA_CRYPTO_CLIENT=y
+  CONFIG_MBEDTLS_RSA_NO_CRT=y
+  CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=y
+  CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y
+  CONFIG_MBEDTLS_SSL_TLS1_3_COMPATIBILITY_MODE=y
+  CONFIG_MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_MODE_EPHEMERAL_ENABLED=y
+  CONFIG_MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_MODE_PSK_ENABLED=y
+  CONFIG_MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_MODE_PSK_EPHEMERAL_ENABLED=y
+  CONFIG_MBEDTLS_THREADING_C=y
+  CONFIG_MBEDTLS_THREADING_PTHREAD=y
+  CONFIG_MOSQUITTO_CTRL=y
+  CONFIG_MOSQUITTO_DYNAMIC_SECURITY=y
+  CONFIG_MOSQUITTO_LWS=y
+  CONFIG_MOSQUITTO_PASSWD=y
+  CONFIG_OPENVSWITCH_WITH_LIBUNBOUND=y
+  CONFIG_PACKAGE_MAC80211_SFE_SUPPORT=y
+  CONFIG_PACKAGE_NTFS-3G_HAS_PROBE=y
+  CONFIG_PACKAGE_bridge=y
+  CONFIG_PACKAGE_cfr_tools=y
+  CONFIG_PACKAGE_common-headers=y
+  CONFIG_PACKAGE_ddns-scripts=y
+  CONFIG_PACKAGE_ddns-scripts-services=y
+  CONFIG_PACKAGE_extmon=y
+  CONFIG_PACKAGE_fipstool=y
+  CONFIG_PACKAGE_firewall4=y
+  CONFIG_PACKAGE_fuseipq-ca=y
+  CONFIG_PACKAGE_iperf3=y
+  CONFIG_PACKAGE_iptables-mod-extra=y
+  CONFIG_PACKAGE_iputils-tracepath=y
+  CONFIG_PACKAGE_jansson=y
+  CONFIG_PACKAGE_kmod-lib-crc-ccitt=y
+  CONFIG_PACKAGE_kmod-nft-fib=y
+  CONFIG_PACKAGE_kmod-ppp=y
+  CONFIG_PACKAGE_kmod-pppoe=y
+  CONFIG_PACKAGE_kmod-pppox=y
+  CONFIG_PACKAGE_kmod-pptp=y
+  CONFIG_PACKAGE_kmod-qca-nss-ecm-standard=y
+  CONFIG_PACKAGE_kmod-qca-nss-flowmgr=y
+  CONFIG_PACKAGE_kmod-qca-nss-fls-lite=y
+  CONFIG_PACKAGE_kmod-qca-nss-netfn-sk-offload=y
+  CONFIG_PACKAGE_kmod-qca-nss-ppe-pppoe-mgr=y
+  CONFIG_PACKAGE_kmod-qca-nss-sfe=y
+  CONFIG_PACKAGE_kmod-qca-wifi-nss-plugins=y
+  CONFIG_PACKAGE_kmod-qcom_eud=y
+  CONFIG_PACKAGE_kmod-slhc=y
+  CONFIG_PACKAGE_kmod-usb-gadget=y
+  CONFIG_PACKAGE_kmod-usb-roles=y
+  CONFIG_PACKAGE_kmod-vxlan=y
+  CONFIG_PACKAGE_knot-resolver_dnstap=y
+  CONFIG_PACKAGE_libiperf3=y
+  CONFIG_PACKAGE_libmbedtls=y
+  CONFIG_PACKAGE_libtirpc=y
+  CONFIG_PACKAGE_libunbound_ipset=y
+  CONFIG_PACKAGE_libunbound_libevent=y
+  CONFIG_PACKAGE_libunbound_libpthread=y
+  CONFIG_PACKAGE_libustream-mbedtls=y
+  CONFIG_PACKAGE_linuxptp=y
+  CONFIG_PACKAGE_logd=y
+  CONFIG_PACKAGE_netifd=y
+  CONFIG_PACKAGE_nftables-json=y
+  CONFIG_PACKAGE_ppe_mcast_mgr=y
+  CONFIG_PACKAGE_ppp=y
+  CONFIG_PACKAGE_ppp-mod-pppoe=y
+  CONFIG_PACKAGE_qca-lowi=y
+  CONFIG_PACKAGE_qca-rptr-mgr=y
+  CONFIG_PACKAGE_rng-tools=y
+  CONFIG_PACKAGE_rp-pppoe-common=y
+  CONFIG_PACKAGE_rp-pppoe-relay=y
+  CONFIG_PACKAGE_rp-pppoe-server=y
+  CONFIG_PACKAGE_rpcd-mod-luci=y
+  CONFIG_PACKAGE_rstp=y
+  CONFIG_PACKAGE_udtool=y
+  CONFIG_PACKAGE_wifistats=y
+  CONFIG_SAMBA4_SERVER_AVAHI=y
+  CONFIG_SAMBA4_SERVER_NETBIOS=y
+  CONFIG_SAMBA4_SERVER_VFS=y
+  CONFIG_SAMBA4_SERVER_WSDD2=y
+  CONFIG_TARGET_ipq52xx_ipq52xx_32_QSDK_256Open=y
+  CONFIG_ZSTD_OPTIMIZE_O3=y
+  # CONFIG_BUSYBOX_CONFIG_FEATURE_GETOPT_LONG is not set
+  # CONFIG_DEFAULT_kmod-ata-ahci is not set
+  # CONFIG_DEFAULT_kmod-ata-core is not set
+  # CONFIG_DEFAULT_kmod-usb-dwc3-qcom-internal is not set
+  # CONFIG_DEFAULT_kmod-usb-phy-ipq807x is not set
+  # CONFIG_DEFAULT_libustream-openssl is not set
+  # CONFIG_DEFAULT_opkg is not set
+  # CONFIG_DROPBEAR_ECDSA_SK is not set
+  # CONFIG_FEED_feed_qca is not set
+  # CONFIG_JSON_CHECKSEC_MITIGATIONS_REPORT is not set
+  # CONFIG_KERNEL_BLK_DEV_NVME is not set
+  # CONFIG_KERNEL_BLK_DEV_RAM is not set
+  # CONFIG_KERNEL_CC_OPTIMIZE_FOR_PERFORMANCE is not set
+  # CONFIG_KERNEL_DEBUG_BUGVERBOSE is not set
+  # CONFIG_KERNEL_I2C_COMPAT is not set
+  # CONFIG_KERNEL_STRICT_KERNEL_RWX is not set
+  # CONFIG_KERNEL_STRICT_MODULE_RWX is not set
+  # CONFIG_ODHCP6C_ENABLE_UBUS is not set
+  # CONFIG_OPENSOURCE_SURICATTA is not set
+  # CONFIG_OPENSOURCE_SURICATTA_HAWKBIT is not set
+  # CONFIG_OPENSOURCE_SURICATTA_SSL is not set
+  # CONFIG_OPENSOURCE_SWUPDATE is not set
+  # CONFIG_PACKAGE_acl-manager is not set
+  # CONFIG_PACKAGE_amx-cli is not set
+  # CONFIG_PACKAGE_amx-faultmonitor is not set
+  # CONFIG_PACKAGE_amx-processmonitor is not set
+  # CONFIG_PACKAGE_amxo-cg is not set
+  # CONFIG_PACKAGE_amxrt is not set
+  # CONFIG_PACKAGE_chrony-prpl is not set
+  # CONFIG_PACKAGE_debug-information is not set
+  # CONFIG_PACKAGE_deviceinfo-manager is not set
+  # CONFIG_PACKAGE_ethernet-manager is not set
+  # CONFIG_PACKAGE_freedom-lcm-partitioner is not set
+  # CONFIG_PACKAGE_glib2-core is not set
+  # CONFIG_PACKAGE_glib2-gio is not set
+  # CONFIG_PACKAGE_glib2-gmodule is not set
+  # CONFIG_PACKAGE_glib2-gobject is not set
+  # CONFIG_PACKAGE_glib2-gthread is not set
+  # CONFIG_PACKAGE_gmap-client is not set
+  # CONFIG_PACKAGE_gmap-mod-ethernet-dev is not set
+  # CONFIG_PACKAGE_gmap-mod-name-selector is not set
+  # CONFIG_PACKAGE_gmap-mod-self is not set
+  # CONFIG_PACKAGE_gmap-server is not set
+  # CONFIG_PACKAGE_hosts-manager is not set
+  # CONFIG_PACKAGE_ip-manager is not set
+  # CONFIG_PACKAGE_kmod-asn1-decoder is not set
+  # CONFIG_PACKAGE_kmod-crypto-acompress is not set
+  # CONFIG_PACKAGE_kmod-crypto-lib-chacha20 is not set
+  # CONFIG_PACKAGE_kmod-crypto-lib-chacha20poly1305 is not set
+  # CONFIG_PACKAGE_kmod-crypto-lib-curve25519 is not set
+  # CONFIG_PACKAGE_kmod-crypto-lib-poly1305 is not set
+  # CONFIG_PACKAGE_kmod-ipsec4 is not set
+  # CONFIG_PACKAGE_kmod-ipsec6 is not set
+  # CONFIG_PACKAGE_kmod-iptunnel4 is not set
+  # CONFIG_PACKAGE_kmod-lib-zlib-deflate is not set
+  # CONFIG_PACKAGE_kmod-lib-zlib-inflate is not set
+  # CONFIG_PACKAGE_kmod-xfrm-interface is not set
+  # CONFIG_PACKAGE_libamxa is not set
+  # CONFIG_PACKAGE_libamxb is not set
+  # CONFIG_PACKAGE_libamxc is not set
+  # CONFIG_PACKAGE_libamxd is not set
+  # CONFIG_PACKAGE_libamxj is not set
+  # CONFIG_PACKAGE_libamxm is not set
+  # CONFIG_PACKAGE_libamxo is not set
+  # CONFIG_PACKAGE_libamxp is not set
+  # CONFIG_PACKAGE_libamxrt is not set
+  # CONFIG_PACKAGE_libamxs is not set
+  # CONFIG_PACKAGE_libamxt is not set
+  # CONFIG_PACKAGE_libdhcpoptions is not set
+  # CONFIG_PACKAGE_libdiscoping is not set
+  # CONFIG_PACKAGE_libfiletransfer is not set
+  # CONFIG_PACKAGE_libfwinterface is not set
+  # CONFIG_PACKAGE_libfwrules is not set
+  # CONFIG_PACKAGE_libgmap-client is not set
+  # CONFIG_PACKAGE_libgmap-ext is not set
+  # CONFIG_PACKAGE_libimtp is not set
+  # CONFIG_PACKAGE_libipat is not set
+  # CONFIG_PACKAGE_libnetmodel is not set
+  # CONFIG_PACKAGE_libqoscommon is not set
+  # CONFIG_PACKAGE_libqosmodule is not set
+  # CONFIG_PACKAGE_libqosnode is not set
+  # CONFIG_PACKAGE_libsahtrace is not set
+  # CONFIG_PACKAGE_libswla is not set
+  # CONFIG_PACKAGE_libswlc is not set
+  # CONFIG_PACKAGE_libtr181-hosts is not set
+  # CONFIG_PACKAGE_libtr181-schedules is not set
+  # CONFIG_PACKAGE_libunbound-prpl is not set
+  # CONFIG_PACKAGE_libusp is not set
+  # CONFIG_PACKAGE_libuspi is not set
+  # CONFIG_PACKAGE_libuspprotobuf is not set
+  # CONFIG_PACKAGE_libwireguard is not set
+  # CONFIG_PACKAGE_lua-amx is not set
+  # CONFIG_PACKAGE_mod-amxb-ubus is not set
+  # CONFIG_PACKAGE_mod-amxb-usp is not set
+  # CONFIG_PACKAGE_mod-ba-cli is not set
+  # CONFIG_PACKAGE_mod-dhcpv4c is not set
+  # CONFIG_PACKAGE_mod-dmext is not set
+  # CONFIG_PACKAGE_mod-dmproxy is not set
+  # CONFIG_PACKAGE_mod-dmstats is not set
+  # CONFIG_PACKAGE_mod-dns-unbound is not set
+  # CONFIG_PACKAGE_mod-dnssd-advertisement is not set
+  # CONFIG_PACKAGE_mod-fw-amx is not set
+  # CONFIG_PACKAGE_mod-fw-host is not set
+  # CONFIG_PACKAGE_mod-logical-api is not set
+  # CONFIG_PACKAGE_mod-lua-amx is not set
+  # CONFIG_PACKAGE_mod-netmodel is not set
+  # CONFIG_PACKAGE_mod-network-selector is not set
+  # CONFIG_PACKAGE_mod-pcm-svc is not set
+  # CONFIG_PACKAGE_mod-qos-tc is not set
+  # CONFIG_PACKAGE_mod-routing-bird2 is not set
+  # CONFIG_PACKAGE_mod-sahtrace is not set
+  # CONFIG_PACKAGE_mod-scheduler-amxp is not set
+  # CONFIG_PACKAGE_mod-vlan-ioctl is not set
+  # CONFIG_PACKAGE_mod-vlan-uci is not set
+  # CONFIG_PACKAGE_multisettings is not set
+  # CONFIG_PACKAGE_netdev-plugin is not set
+  # CONFIG_PACKAGE_netifd-scripts is not set
+  # CONFIG_PACKAGE_netmodel is not set
+  # CONFIG_PACKAGE_netmodel-bridge is not set
+  # CONFIG_PACKAGE_netmodel-clients is not set
+  # CONFIG_PACKAGE_netmodel-dhcpv4 is not set
+  # CONFIG_PACKAGE_netmodel-dhcpv6 is not set
+  # CONFIG_PACKAGE_netmodel-ethernet is not set
+  # CONFIG_PACKAGE_netmodel-gre is not set
+  # CONFIG_PACKAGE_netmodel-ip is not set
+  # CONFIG_PACKAGE_netmodel-iprouter is not set
+  # CONFIG_PACKAGE_netmodel-ipsec is not set
+  # CONFIG_PACKAGE_netmodel-logical is not set
+  # CONFIG_PACKAGE_netmodel-netdev is not set
+  # CONFIG_PACKAGE_netmodel-optical is not set
+  # CONFIG_PACKAGE_netmodel-radio is not set
+  # CONFIG_PACKAGE_netmodel-ssid is not set
+  # CONFIG_PACKAGE_netmodel-tuntap is not set
+  # CONFIG_PACKAGE_netmodel-vlan is not set
+  # CONFIG_PACKAGE_netmodel-wireguard is not set
+  # CONFIG_PACKAGE_odl-generator is not set
+  # CONFIG_PACKAGE_onu-hal-agent is not set
+  # CONFIG_PACKAGE_oopsmonitor is not set
+  # CONFIG_PACKAGE_pcm-manager is not set
+  # CONFIG_PACKAGE_procps-ng-pgrep is not set
+  # CONFIG_PACKAGE_procps-ng-pkill is not set
+  # CONFIG_PACKAGE_procps-ng-pmap is not set
+  # CONFIG_PACKAGE_procps-ng-ps is not set
+  # CONFIG_PACKAGE_procps-ng-uptime is not set
+  # CONFIG_PACKAGE_prpl-configuration is not set
+  # CONFIG_PACKAGE_prplmesh is not set
+  # CONFIG_PACKAGE_prplmesh-dm-mapper is not set
+  # CONFIG_PACKAGE_prplmesh-process-manager is not set
+  # CONFIG_PACKAGE_prplmesh-unit-tests is not set
+  # CONFIG_PACKAGE_pwhm is not set
+  # CONFIG_PACKAGE_reboot-service is not set
+  # CONFIG_PACKAGE_routing-manager is not set
+  # CONFIG_PACKAGE_ssh-server is not set
+  # CONFIG_PACKAGE_strongswan-charon is not set
+  # CONFIG_PACKAGE_strongswan-default is not set
+  # CONFIG_PACKAGE_strongswan-ipsec is not set
+  # CONFIG_PACKAGE_strongswan-mod-addrblock is not set
+  # CONFIG_PACKAGE_strongswan-mod-aes is not set
+  # CONFIG_PACKAGE_strongswan-mod-attr is not set
+  # CONFIG_PACKAGE_strongswan-mod-blowfish is not set
+  # CONFIG_PACKAGE_strongswan-mod-ccm is not set
+  # CONFIG_PACKAGE_strongswan-mod-cmac is not set
+  # CONFIG_PACKAGE_strongswan-mod-connmark is not set
+  # CONFIG_PACKAGE_strongswan-mod-constraints is not set
+  # CONFIG_PACKAGE_strongswan-mod-ctr is not set
+  # CONFIG_PACKAGE_strongswan-mod-curl is not set
+  # CONFIG_PACKAGE_strongswan-mod-des is not set
+  # CONFIG_PACKAGE_strongswan-mod-dnskey is not set
+  # CONFIG_PACKAGE_strongswan-mod-drbg is not set
+  # CONFIG_PACKAGE_strongswan-mod-farp is not set
+  # CONFIG_PACKAGE_strongswan-mod-fips-prf is not set
+  # CONFIG_PACKAGE_strongswan-mod-gcm is not set
+  # CONFIG_PACKAGE_strongswan-mod-gcrypt is not set
+  # CONFIG_PACKAGE_strongswan-mod-gmp is not set
+  # CONFIG_PACKAGE_strongswan-mod-hmac is not set
+  # CONFIG_PACKAGE_strongswan-mod-kdf is not set
+  # CONFIG_PACKAGE_strongswan-mod-kernel-netlink is not set
+  # CONFIG_PACKAGE_strongswan-mod-md5 is not set
+  # CONFIG_PACKAGE_strongswan-mod-mgf1 is not set
+  # CONFIG_PACKAGE_strongswan-mod-openssl is not set
+  # CONFIG_PACKAGE_strongswan-mod-pem is not set
+  # CONFIG_PACKAGE_strongswan-mod-pgp is not set
+  # CONFIG_PACKAGE_strongswan-mod-pkcs1 is not set
+  # CONFIG_PACKAGE_strongswan-mod-pkcs11 is not set
+  # CONFIG_PACKAGE_strongswan-mod-pkcs12 is not set
+  # CONFIG_PACKAGE_strongswan-mod-pkcs7 is not set
+  # CONFIG_PACKAGE_strongswan-mod-pkcs8 is not set
+  # CONFIG_PACKAGE_strongswan-mod-pubkey is not set
+  # CONFIG_PACKAGE_strongswan-mod-random is not set
+  # CONFIG_PACKAGE_strongswan-mod-rc2 is not set
+  # CONFIG_PACKAGE_strongswan-mod-resolve is not set
+  # CONFIG_PACKAGE_strongswan-mod-revocation is not set
+  # CONFIG_PACKAGE_strongswan-mod-sha1 is not set
+  # CONFIG_PACKAGE_strongswan-mod-sha2 is not set
+  # CONFIG_PACKAGE_strongswan-mod-socket-default is not set
+  # CONFIG_PACKAGE_strongswan-mod-sshkey is not set
+  # CONFIG_PACKAGE_strongswan-mod-stroke is not set
+  # CONFIG_PACKAGE_strongswan-mod-updown is not set
+  # CONFIG_PACKAGE_strongswan-mod-vici is not set
+  # CONFIG_PACKAGE_strongswan-mod-x509 is not set
+  # CONFIG_PACKAGE_strongswan-mod-xauth-generic is not set
+  # CONFIG_PACKAGE_strongswan-mod-xcbc is not set
+  # CONFIG_PACKAGE_strongswan-swanctl is not set
+  # CONFIG_PACKAGE_time-manager is not set
+  # CONFIG_PACKAGE_tr181-bgp-ospf is not set
+  # CONFIG_PACKAGE_tr181-bootstatus is not set
+  # CONFIG_PACKAGE_tr181-bridging is not set
+  # CONFIG_PACKAGE_tr181-button is not set
+  # CONFIG_PACKAGE_tr181-cpu is not set
+  # CONFIG_PACKAGE_tr181-device is not set
+  # CONFIG_PACKAGE_tr181-dhcpv4client is not set
+  # CONFIG_PACKAGE_tr181-dhcpv6client is not set
+  # CONFIG_PACKAGE_tr181-dns is not set
+  # CONFIG_PACKAGE_tr181-dnssd is not set
+  # CONFIG_PACKAGE_tr181-firewall is not set
+  # CONFIG_PACKAGE_tr181-flashmonitor is not set
+  # CONFIG_PACKAGE_tr181-gre is not set
+  # CONFIG_PACKAGE_tr181-ipsec is not set
+  # CONFIG_PACKAGE_tr181-led is not set
+  # CONFIG_PACKAGE_tr181-logical is not set
+  # CONFIG_PACKAGE_tr181-neighbordiscovery is not set
+  # CONFIG_PACKAGE_tr181-periodicfileupload is not set
+  # CONFIG_PACKAGE_tr181-qos is not set
+  # CONFIG_PACKAGE_tr181-schedules is not set
+  # CONFIG_PACKAGE_tr181-security is not set
+  # CONFIG_PACKAGE_tr181-syslog is not set
+  # CONFIG_PACKAGE_tr181-temperature is not set
+  # CONFIG_PACKAGE_tr181-tuntap is not set
+  # CONFIG_PACKAGE_tr181-usermanagement is not set
+  # CONFIG_PACKAGE_tr181-wireguard is not set
+  # CONFIG_PACKAGE_umdns-prpl is not set
+  # CONFIG_PACKAGE_unbound-daemon-prpl is not set
+  # CONFIG_PACKAGE_unbound-plugins-prpl is not set
+  # CONFIG_PACKAGE_unbound-plugins-prpl-strictorder is not set
+  # CONFIG_PACKAGE_uriparser is not set
+  # CONFIG_PACKAGE_wifi-sensing is not set
+  # CONFIG_PACKAGE_wireless-freedom is not set
+  # CONFIG_PRPLMESH_ENABLE_AMBIORIX_UBUS_BACKEND is not set
+  # CONFIG_PRPLMESH_ENABLE_UNIT_TESTS is not set
+  # CONFIG_PRPL_CPE_OPMODE_EXTENDER is not set
+  # CONFIG_SAH_AMX_ADD_DBREADY_SCRIPT is not set
+  # CONFIG_SAH_AMX_FAULTMONITOR is not set
+  # CONFIG_SAH_AMX_GMAP_CLIENT is not set
+  # CONFIG_SAH_AMX_GMAP_SERVER is not set
+  # CONFIG_SAH_AMX_MULTISETTINGS is not set
+  # CONFIG_SAH_AMX_NETDEV is not set
+  # CONFIG_SAH_AMX_NETDEV_64_BITS_NETWORK_STATISTICS is not set
+  # CONFIG_SAH_AMX_NETMODEL is not set
+  # CONFIG_SAH_AMX_NETMODEL_CLIENTS is not set
+  # CONFIG_SAH_AMX_OOPSMONITOR is not set
+  # CONFIG_SAH_AMX_OOPSMONITOR_DEFAULT_PARSING is not set
+  # CONFIG_SAH_AMX_PCM is not set
+  # CONFIG_SAH_AMX_PCM_TARBALL is not set
+  # CONFIG_SAH_AMX_PROCESSMONITOR is not set
+  # CONFIG_SAH_AMX_SSH_SERVER is not set
+  # CONFIG_SAH_AMX_TR181_BOOTSTATUS is not set
+  # CONFIG_SAH_AMX_TR181_BRIDGING is not set
+  # CONFIG_SAH_AMX_TR181_BUTTON is not set
+  # CONFIG_SAH_AMX_TR181_CPU is not set
+  # CONFIG_SAH_AMX_TR181_DEVICE is not set
+  # CONFIG_SAH_AMX_TR181_DEVICEINFO is not set
+  # CONFIG_SAH_AMX_TR181_DEVICEINFO_REQUIRES_USERS is not set
+  # CONFIG_SAH_AMX_TR181_DHCPV4CLIENT is not set
+  # CONFIG_SAH_AMX_TR181_DHCPV6CLIENT is not set
+  # CONFIG_SAH_AMX_TR181_DNS is not set
+  # CONFIG_SAH_AMX_TR181_DNSSD is not set
+  # CONFIG_SAH_AMX_TR181_DNS_CELLULAR is not set
+  # CONFIG_SAH_AMX_TR181_ETHERNET is not set
+  # CONFIG_SAH_AMX_TR181_FIREWALL is not set
+  # CONFIG_SAH_AMX_TR181_FIREWALL_LOGS is not set
+  # CONFIG_SAH_AMX_TR181_FIREWALL_WITH_GMAP is not set
+  # CONFIG_SAH_AMX_TR181_FLASHMONITOR is not set
+  # CONFIG_SAH_AMX_TR181_GRE is not set
+  # CONFIG_SAH_AMX_TR181_IP is not set
+  # CONFIG_SAH_AMX_TR181_IPSEC is not set
+  # CONFIG_SAH_AMX_TR181_LED is not set
+  # CONFIG_SAH_AMX_TR181_LOGICAL is not set
+  # CONFIG_SAH_AMX_TR181_NEIGHBORDISCOVERY is not set
+  # CONFIG_SAH_AMX_TR181_PERIODICFILEUPLOAD is not set
+  # CONFIG_SAH_AMX_TR181_QOS is not set
+  # CONFIG_SAH_AMX_TR181_QOS_DEVICE_BASED_CLASSIFICATION is not set
+  # CONFIG_SAH_AMX_TR181_ROUTING is not set
+  # CONFIG_SAH_AMX_TR181_SCHEDULES is not set
+  # CONFIG_SAH_AMX_TR181_SECURITY is not set
+  # CONFIG_SAH_AMX_TR181_SYSLOG is not set
+  # CONFIG_SAH_AMX_TR181_TEMPERATURE is not set
+  # CONFIG_SAH_AMX_TR181_TIME is not set
+  # CONFIG_SAH_AMX_TR181_TUNTAP is not set
+  # CONFIG_SAH_AMX_TR181_WIREGUARD is not set
+  # CONFIG_SAH_AMX_USERMANAGEMENT is not set
+  # CONFIG_SAH_LIB_AMXB_UBUS is not set
+  # CONFIG_SAH_LIB_AMXRT is not set
+  # CONFIG_SAH_LIB_FWINTERFACE_INTERFACE_IPTC is not set
+  # CONFIG_SAH_LIB_NETMODEL is not set
+  # CONFIG_SAH_LIB_SAHTRACE is not set
+  # CONFIG_SAH_LUA_AMX is not set
+  # CONFIG_SAH_LUA_AMX_LUA_VERSION_OVERRIDE is not set
+  # CONFIG_SAH_MOD-LUA-AMX is not set
+  # CONFIG_SAH_MOD_AMXB_USP is not set
+  # CONFIG_SAH_MOD_BA_CLI is not set
+  # CONFIG_SAH_MOD_BA_CLI_INSTALL_PCB_CLI is not set
+  # CONFIG_SAH_MOD_BA_CLI_INSTALL_RBUS_CLI is not set
+  # CONFIG_SAH_MOD_BA_CLI_INSTALL_UBUS_CLI is not set
+  # CONFIG_SAH_MOD_BA_CLI_INSTALL_USP_CLI is not set
+  # CONFIG_SAH_MOD_FW-AMX is not set
+  # CONFIG_SAH_MOD_SAHTRACE is not set
+  # CONFIG_SAH_ODLGEN is not set
+  # CONFIG_SAH_REBOOT_SERVICE is not set
+  # CONFIG_SAH_SERVICES_ACL-MANAGER is not set
+  # CONFIG_SAH_SERVICES_ACL-MANAGER_REQUIRES_USERS is not set
+  # CONFIG_SAH_SERVICES_AMX-HOSTS-MANAGER is not set
+  # CONFIG_SAH_SERVICES_AMXRT is not set
+  # CONFIG_SAH_SERVICES_AMXRT_PROCD_INIT_FUNCTIONS is not set
+  # CONFIG_SAH_SERVICES_GMAP-SELF is not set
+  # CONFIG_SAH_SERVICES_PWHM is not set
+  # CONFIG_SAH_SERVICES_SENSING is not set
+  # CONFIG_SAH_SERVICES_SENSING_AMX_PROCESSMONITOR is not set
+  # CONFIG_SAH_SERVICES_SENSING_DATAMODEL_MAPPER is not set
+  # CONFIG_SAH_SERVICES_SENSING_PROCESS_MANAGER is not set
+  # CONFIG_SAH_TRACES_ENABLED is not set
+  # CONFIG_SAH_TRACES_SYSLOG_CONSOLE is not set
+  # CONFIG_SAH_TRACE_NO_COLORS is not set
+  # CONFIG_SAH_WLD_AMX_PROCESSMONITOR is not set
+  # CONFIG_SAH_WLD_DATAMODEL_MAPPER is not set
+  # CONFIG_SAH_WLD_ENABLE_USP_SERVER_SOCKET is not set
+  # CONFIG_SAH_WLD_PROCESS_MANAGER is not set

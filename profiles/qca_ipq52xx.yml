@@ -33,6 +33,7 @@ additional_packages:
       - qca-cfg80211
       - iw-full
       - wireless-freedom
+      - energyservice
       - netifd-scripts
       - libubox
       - ubus
@@ -253,3 +254,6 @@ diffconfig: |
   CONFIG_TARGET_PREINIT_TIMEOUT=0
   CONFIG_PACKAGE_kmod-mhitest_mod=m
   CONFIG_PACKAGE_kmod-qmi_sample_client=m
+  CONFIG_PACKAGE_kmod-qca-nss-eip=y
+  CONFIG_PACKAGE_kmod-qca-nss-eip-crypto=y
+  CONFIG_PACKAGE_kmod-qca-nss-eip-ipsec=y
