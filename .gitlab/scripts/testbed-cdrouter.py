@@ -22,6 +22,26 @@ from cdrouter.configs import Config
 from cdrouter.cdr_error import CDRouterError
 
 
+def format_duration(seconds):
+    seconds = int(seconds)
+    if seconds >= 3600:
+        return "{} h {} min".format(seconds // 3600, seconds % 3600 // 60)
+    if seconds >= 60:
+        minutes, seconds = divmod(seconds, 60)
+        return "{} min{}".format(minutes, " {} s".format(seconds) if seconds else "")
+    return "{} s".format(seconds)
+
+
+def write_stop_outcome(outcome):
+    project = os.getenv("CI_PROJECT_DIR")
+    job = os.getenv("CI_JOB_ID", "")
+    if project and re.fullmatch(r"[0-9]+", job):
+        directory = os.path.join(project, ".ci-job-state", job)
+        os.makedirs(directory, exist_ok=True)
+        with open(os.path.join(directory, "outcome"), "w") as state:
+            state.write(outcome + "\n")
+
+
 class OpenWrtSystemInfo:
     def __init__(self, filename):
         with open(filename, "r") as read_file:
@@ -252,6 +272,11 @@ class TestbedCDRouter:
         current = None
         timeout = getattr(self.args, "timeout", None)
         start_time = time.time() if timeout else None
+        stall_timeout = getattr(self.args, "stall_timeout", 0)
+        stall_current = None
+        test_start = None
+        stall_fallback_logged = False
+        self.stall_stopped = False
 
         job = self.cdr.jobs.get(self.job.id)
         while job.status == "running":
@@ -262,18 +287,62 @@ class TestbedCDRouter:
                         humanize.naturaldelta(elapsed)
                     )
                 )
+                logging.error(
+                    "The time budget for the tests ended after {}. Stopping the package.".format(
+                        format_duration(elapsed)
+                    )
+                )
+                write_stop_outcome("cutoff")
                 self.package_stop()
                 return False
 
             updates = self.cdr.results.updates(job.result_id)
             running = updates.running
             progress = updates.progress
+            description = getattr(running, "description", None)
+
+            if stall_timeout and stall_timeout > 0:
+                seq = getattr(running, "seq", None)
+                loop = getattr(running, "loop", None)
+                if seq not in (None, ""):
+                    stall_key = (
+                        "sequence", str(seq), None if loop in (None, "") else str(loop)
+                    )
+                elif description not in (None, ""):
+                    stall_key = ("description", description)
+                    if not stall_fallback_logged:
+                        logging.info(
+                            "The running test has no sequence number. "
+                            "The hang check follows its description instead."
+                        )
+                        stall_fallback_logged = True
+                else:
+                    stall_key = None
+
+                if stall_key is None:
+                    stall_current = None
+                    test_start = None
+                else:
+                    now = time.monotonic()
+                    if test_start is None or stall_current != stall_key:
+                        stall_current = stall_key
+                        test_start = now
+                    elif now - test_start > stall_timeout:
+                        logging.error(
+                            "Test '{}' ran {}, limit {}. Stopping the package.".format(
+                                description, format_duration(now - test_start),
+                                format_duration(stall_timeout)
+                            )
+                        )
+                        self.stall_stopped = True
+                        write_stop_outcome("hung-test")
+                        self.package_stop()
+                        return False
 
             if not running or not progress:
                 job = self.cdr.jobs.get(self.job.id)
                 continue
 
-            description = running.description
             if current == description:
                 job = self.cdr.jobs.get(self.job.id)
                 continue
@@ -331,10 +400,12 @@ class TestbedCDRouter:
         self.connect()
         self.job_launch()
         success = self.job_execute()
-        self.job_result()
-
-        if not success:
-            exit(124)
+        try:
+            self.job_result()
+        except SystemExit:
+            if not success:
+                exit(86)
+            raise
 
     def netif_available(self, name):
         for netif in self.cdr.system.interfaces():
@@ -848,6 +919,12 @@ def main():
         "--timeout",
         type=int,
         help="timeout duration in seconds for test execution",
+    )
+    subparser.add_argument(
+        "--stall-timeout",
+        type=int,
+        default=0,
+        help="stop an unchanged test after this many seconds (default: disabled)",
     )
     subparser.set_defaults(func=TestbedCDRouter.package_run)
 

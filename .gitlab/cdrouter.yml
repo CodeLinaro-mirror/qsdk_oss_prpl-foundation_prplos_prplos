@@ -1,8 +1,8 @@
 .cdrouter:
   extends: .dut-lifecycle
   stage: cdrouter
-  timeout: 40 minutes
-  image: "registry.gitlab.com/prpl-foundation/prplos/ci/containers/testbed/testbed:v1.7.0@sha256:91904f7814afffc7bf042a35b5c1038caf74de49d36ecc10f0e5f3d47ffcde04"
+  timeout: 50 minutes  # need 31..46 min
+  image: "registry.gitlab.com/prpl-foundation/prplos/ci/containers/testbed/testbed:v1.7.1@sha256:b1b2c5e1a69a1ba8dbd72809ef2d22f4e4e2fba357b2158cb4d3d85a1c6d8480"
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       when: never
@@ -11,16 +11,15 @@
     - $DUT_TAG
     - cdrouter
   variables:
+    RUNNER_SCRIPT_TIMEOUT: 2400s  # need 31..46 min
+    RUNNER_AFTER_SCRIPT_TIMEOUT: 5m
+    TEST_STALL_TIMEOUT: 600
     CDROUTER_CONFIG_WIFI_BEACON_PHY: 'ax b be g n'
     CDROUTER_CONFIG_WIFI_BEACON_RSN_CIPHER: 'CCMP-128 GCMP-256'
     CDROUTER_CONFIG_WIFI_BEACON_WPA_KEY_MGMT: 'PSK SAE SAE-EXT'
     CDROUTER_CONFIG_WIFI_LAN_CHANNEL: 6
     CDROUTER_CONFIG_WIFI_LAN_SSID: 'prplOS'
     CDROUTER_CONFIG_PRPL_WIFI_ASSOC_ATTEMPTS: '1'
-    # The client installs the PTK before M4 has left the radio, so M4 goes out encrypted
-    # (CI-164). 20 ms covers the observed dequeue lag (up to 6.9 ms); 0 of 3063 on OSPv2,
-    # 0 of 2084 on Freedom. Remove with CI-165 once QA Cafe fixes the client.
-    CDROUTER_CONFIG_PRPL_WIFI_PTK_INSTALL_DELAY_MS: '20'
     CDROUTER_CONFIG_USP_CONTROLLER_MTP: mqtt
     CDROUTER_CONFIG_USP_CONTROLLER_MTP_ENCRYPTION: 'yes'
     CDROUTER_CONFIG_USP_CONTROLLER_DOMAIN: controller.cdroutertest.com
@@ -30,7 +29,11 @@
     CDROUTER_DUT_INIT_USP_MTP_SCRIPT: .gitlab/scripts/dut-init/cdrouter-dut-configure-usp-mqtt.sh
     DUT_OBUSPA_VERBOSE_LEVEL: ''
     DUT_OBUSPA_PROTOCOL_TRACE: ''
-    TEST_SETUP_TEARDOWN_DURATION: 360
+    # 720 s = 120 s script tail + 300 s after_script + 300 s upload.
+    # Runner cap verified by job 17927787136.
+    # Upload: 172.246 s (job 17824766078) + 120 s, rounded up to 10 s.
+    # Keep all three terms; do not lower this to the measured teardown time.
+    TEST_TEARDOWN_RESERVE: 720
     CDROUTER_LAN_INTERFACE: eth1
     CDROUTER_WAN_INTERFACE: eth2
     CDROUTER_ETH0_MAC_ADDRESS: 00:03:2d:49:2e:d8
@@ -38,10 +41,10 @@
 
   before_script:
     - export TEST_PACKAGE="$(echo $CI_JOB_NAME | sed 's/\(\w\) .*/\1/')"
-    - .gitlab/scripts/testbed-cdrouter.py package_validate $TEST_PACKAGE
-
     - source .gitlab/scripts/helpers.sh
-    - section_start "testbed-setup" "Testbed Setup" "collapsed"
+    - setup_begin
+    - section_start "testbed-setup" "Testbed Setup" "collapsed" "🔧"
+    - setup_step "Validate the CDRouter package" 60 .gitlab/scripts/testbed-cdrouter.py package_validate $TEST_PACKAGE
 
     - >
       if echo "$CI_RUNNER_DESCRIPTION" | grep -q testbed-01; then
@@ -62,10 +65,10 @@
 
     # stop a package left running by a canceled job before the DUT boots,
     # otherwise its DHCP server hands the DUT a WAN lease which outlives it
-    - .gitlab/scripts/testbed-cdrouter.py check_connectivity --timeout 300
-    - .gitlab/scripts/testbed-cdrouter.py package_stop
-    - .gitlab/scripts/testbed-cdrouter.py wait_for_netif $CDROUTER_LAN_INTERFACE
-    - .gitlab/scripts/testbed-cdrouter.py wait_for_netif $CDROUTER_WAN_INTERFACE
+    - setup_step "Connect to CDRouter" 450 .gitlab/scripts/testbed-cdrouter.py check_connectivity --timeout 300
+    - setup_step "Stop the previous CDRouter package" 60 .gitlab/scripts/testbed-cdrouter.py package_stop
+    - setup_step "Wait for the CDRouter interface on the device's local network side" 120 .gitlab/scripts/testbed-cdrouter.py wait_for_netif $CDROUTER_LAN_INTERFACE
+    - setup_step "Wait for the CDRouter interface on the device's internet side" 120 .gitlab/scripts/testbed-cdrouter.py wait_for_netif $CDROUTER_WAN_INTERFACE
 
     - !reference [.dut-lifecycle.setup, script]
 
@@ -74,21 +77,22 @@
     - !reference [.dut-lifecycle.ready, script]
 
     - section_end "dut-system-info"
-    - section_start "dut-init" "DUT Initialization" "collapsed"
+    - section_start "dut-init" "Device Initialization" "collapsed" "🔧"
 
-    - >
-      if [ -n "${CDROUTER_DUT_INIT_USP_MTP_SCRIPT:-}" ]; then
-        echo "Running $CDROUTER_DUT_INIT_USP_MTP_SCRIPT";
-        "${CI_PROJECT_DIR}/$CDROUTER_DUT_INIT_USP_MTP_SCRIPT";
-      fi
-
-    - >
-      for dut_init_script in $DUT_INIT_SCRIPTS;
-        do echo "Running $dut_init_script"; "${CI_PROJECT_DIR}/$dut_init_script";
-      done
+    - |
+      setup_step "Initialize the device" 158 bash -ec '
+        if [ -n "${CDROUTER_DUT_INIT_USP_MTP_SCRIPT:-}" ]; then
+          echo "Running $CDROUTER_DUT_INIT_USP_MTP_SCRIPT"
+          "${CI_PROJECT_DIR}/$CDROUTER_DUT_INIT_USP_MTP_SCRIPT"
+        fi
+        for dut_init_script in $DUT_INIT_SCRIPTS; do
+          echo "Running $dut_init_script"
+          "${CI_PROJECT_DIR}/$dut_init_script"
+        done
+      '
 
     - section_end "dut-init"
-    - section_start "cdrouter-configuration" "CDRouter Configuration" "collapsed"
+    - section_start "cdrouter-configuration" "CDRouter Configuration" "collapsed" "🔧"
 
   script:
     - source .gitlab/scripts/helpers.sh
@@ -99,65 +103,109 @@
       fi
 
     - export TEST_PACKAGE="$(echo $CI_JOB_NAME | sed 's/\(\w\) .*/\1/')"
-    - .gitlab/scripts/testbed-cdrouter.py config_import $CDROUTER_TEST_CONFIG
-    - .gitlab/scripts/testbed-cdrouter.py package_apply $TEST_PACKAGE
+    - |
+      setup_step "Configure the CDRouter package" 74 bash -ec '
+        .gitlab/scripts/testbed-cdrouter.py config_import "$CDROUTER_TEST_CONFIG"
+        .gitlab/scripts/testbed-cdrouter.py package_apply "$TEST_PACKAGE"
+      '
 
-    - section_end "cdrouter-configuration"
     - >
-      ssh root@$TARGET_LAN_IP 'f=$(logread | grep "procd.*init complete"); echo "${f:-Warning: init is not complete yet,} $(uptime -p)"' || true
-    - ssh root@$TARGET_LAN_IP 'logger -t CI -p local0.info "Testing starts, $(uptime -p)"' || true
+      setup_step "Check whether device initialization finished" 30 ssh root@$TARGET_LAN_IP 'f=$(logread | grep "procd.*init complete"); echo "${f:-Warning: init is not complete yet,} $(uptime -p)"' || true
+    - setup_step "Record the start of testing on the device" 30 ssh root@$TARGET_LAN_IP 'logger -t CI -p local0.info "Testing starts, $(uptime -p)"' || true
     - sudo ip link set $TESTBED_LAN_INTERFACE down 2> /dev/null
+    - section_end "cdrouter-configuration"
+    - setup_finish
 
-    - |
-      TEST_CUTOFF_TIMEOUT=$((CI_JOB_TIMEOUT - DUT_SLEEP_AFTER_BOOT - TEST_SETUP_TEARDOWN_DURATION))
-      echo "Job timeout: $CI_JOB_TIMEOUT seconds, test cutoff timeout: $TEST_CUTOFF_TIMEOUT seconds"
+    - test_budget
 
-    - section_start "test-execution" "Test Execution" "expanded"
+    - section_start "test-execution" "Test Execution" "expanded" "🧪"
     - |
-      .gitlab/scripts/testbed-cdrouter.py \
+      PACKAGE_RUN_TIMEOUT=$((TEST_CUTOFF_TIMEOUT + 60))
+      if ! [ "$TEST_CUTOFF_TIMEOUT" -gt 0 ] || ! [ "$PACKAGE_RUN_TIMEOUT" -gt 0 ]; then
+        log_error "package_run requires positive cutoff and wrapper timeouts."
+        exit 1
+      fi
+      package_start=$SECONDS
+      timeout --kill-after=10 "$PACKAGE_RUN_TIMEOUT" .gitlab/scripts/testbed-cdrouter.py \
         package_run $TEST_PACKAGE \
         --device generic \
         --configuration $CDROUTER_TEST_CONFIG \
         --system-info system-$LABGRID_TARGET.json \
+        --stall-timeout "${TEST_STALL_TIMEOUT:-0}" \
         --timeout ${TEST_CUTOFF_TIMEOUT} || cdrouter_exit_code=$?
-    - section_end "test-execution"
+      if time_limit_reached "${cdrouter_exit_code:-0}" "$package_start" "$PACKAGE_RUN_TIMEOUT"; then
+        section_close_on_fatal
+        log_error "The CDRouter package did not finish within $(format_duration "$PACKAGE_RUN_TIMEOUT") and was stopped."
+        cdrouter_exit_code=86
+      fi
+    - tests_finish "${cdrouter_exit_code:-0}"
 
     - sudo ip link set $TESTBED_LAN_INTERFACE up 2> /dev/null || true
     - sudo ip link set $TESTBED_WAN_INTERFACE up 2> /dev/null || true
     - sleep 5
 
-    - python3 -m cram --verbose .gitlab/tests/cram/post/generic/50-check-for-crashes.t || cram_exit_code=$?
+    - |
+      # Bound the crash check to leave time for the rest of the script.
+      CRAM_CRASH_CHECK_TIMEOUT=30
+      if ! [ "$CRAM_CRASH_CHECK_TIMEOUT" -gt 0 ]; then
+        log_error "Crash check requires a positive timeout."
+        exit 1
+      fi
+      CRAM_CRASH_CHECK_START=$(date +%s)
+      timeout --kill-after=10 "$CRAM_CRASH_CHECK_TIMEOUT" \
+        python3 -m cram --verbose .gitlab/tests/cram/post/generic/50-check-for-crashes.t || cram_exit_code=$?
+      if [ "${cram_exit_code:-0}" -eq 0 ]; then
+        log_success "Crash check passed ($(format_duration "$(( $(date +%s) - CRAM_CRASH_CHECK_START ))"))."
+      else
+        log_error "Crash check failed after $(format_duration "$(( $(date +%s) - CRAM_CRASH_CHECK_START ))") (exit code $cram_exit_code)."
+      fi
     - ssh root@$TARGET_LAN_IP 'logger -t CI -p local0.info "Testing finished, $(uptime -p)"' || true
 
     - >
       if test -n "$cdrouter_exit_code"; then
-        log_error "CDRouter exited with $cdrouter_exit_code exit code."
+        if [ "$cdrouter_exit_code" -eq 86 ]; then
+          log_error "The job fails with exit code 86, which means a time limit was reached."
+        else
+          log_error "CDRouter exited with $cdrouter_exit_code exit code."
+        fi
         exit "$cdrouter_exit_code"
       fi
 
       if test -n "$cram_exit_code"; then
+        write_outcome tests-failed "$cram_exit_code"
         log_error "cram exited with $cram_exit_code exit code."
         exit "$cram_exit_code"
       fi
 
   after_script:
-    - >
-      test -f *-logdir.tgz &&
-      mkdir -p cdrouter-results &&
-      tar xf *-logdir.tgz --strip-components=1 --directory=cdrouter-results &&
-      (cdrouter-ci report cdrouter-results/ ||
-       echo "CDRouter report failed; continuing cleanup.")
+    - source .gitlab/scripts/helpers.sh
+    - teardown_begin expanded
+    - |
+      if [ "$TEARDOWN_OUTCOME" = setup-timeout ] ||
+         { [ "$TEARDOWN_OUTCOME" = cutoff ] && [ "$(read_duration tests)" = 0 ]; }; then
+        teardown_skip "Write the CDRouter report" "the tests did not start"
+      else
+        teardown_step "Write the CDRouter report" 20 bash -c '
+          test -f *-logdir.tgz &&
+          mkdir -p cdrouter-results &&
+          tar xf *-logdir.tgz --strip-components=1 --directory=cdrouter-results &&
+          cdrouter-ci report cdrouter-results/
+        ' || echo "CDRouter report failed or skipped; continuing cleanup."
+      fi
 
     - !reference [.dut-lifecycle.recover-ssh, script]
     - !reference [.dut-lifecycle.collect-logs, script]
-    - mv console_$LABGRID_TARGET console_$LABGRID_TARGET.txt || true
+    - teardown_step "Rename the device console log" 20 mv "console_$LABGRID_TARGET" "console_$LABGRID_TARGET.txt" || true
     - !reference [.dut-lifecycle.extract-debug, script]
 
     - >
       if echo "$CI_RUNNER_DESCRIPTION" | grep -q testbed-02; then
         export CDROUTER_API_TOKEN="$CDROUTER_API_TOKEN_TESTBED_02"
       fi
-    - .gitlab/scripts/testbed-cdrouter.py package_stop
+    # An estimated limit; the cleanup helper adds five seconds for KILL.
+    - teardown_cleanup_step "Stop the CDRouter package" 15 .gitlab/scripts/testbed-cdrouter.py package_stop || true
+
+    - teardown_finish
 
   artifacts:
     expire_in: 1 month

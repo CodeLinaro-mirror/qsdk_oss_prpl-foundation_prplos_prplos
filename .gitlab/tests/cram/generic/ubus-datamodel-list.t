@@ -103,6 +103,7 @@ Check that ubus has expected datamodels available:
   Device.DeviceInfo.PowerStatus
   Device.DeviceInfo.ProcessFaults
   Device.DeviceInfo.Reboots
+  Device.DeviceInfo.Swap
   Device.DeviceInfo.TemperatureStatus
   Device.DynamicDNS
   Device.Ethernet
@@ -110,6 +111,7 @@ Check that ubus has expected datamodels available:
   Device.GRE
   Device.Hardware
   Device.Hardware.CPUs
+  Device.Hardware.PowerManagement
   Device.Hardware.X_PRPLWARE-COM_FlashDevice
   Device.HomePlug
   Device.Hosts
@@ -154,9 +156,11 @@ Check that ubus has expected datamodels available:
   Device.WiFi
   Device.WireGuard
   Device.XPON
+  Device.X_PRPLWARE-COM_Barometer
   Device.X_PRPLWARE-COM_Buttons
   Device.X_PRPLWARE-COM_ConMon
   Device.X_PRPLWARE-COM_ConnectionTrackingQuery
+  Device.X_PRPLWARE-COM_GPS
   Device.X_PRPLWARE-COM_GenericNetworkInterface
   Device.X_PRPLWARE-COM_MCASTD
   Device.X_PRPLWARE-COM_MultiSettings
@@ -180,9 +184,9 @@ Check that ubus has expected datamodels available:
   Devices.Config
   Devices.Config.global
   Devices.Config.location
-  Devices.Config.mDNSScanner
   Devices.Config.mod-self
   Devices.Config.priority
+  Devices.Debug
   Devices.Device
   Devices.Query
   DynamicDNS
@@ -246,8 +250,6 @@ Check that ubus has expected datamodels available:
   IPDiagnostics.UploadDiagnostics.PerConnectionResult
   IPDiagnostics.X_PRPLWARE-COM_DownloadConfig
   IPDiagnostics.X_PRPLWARE-COM_DownloadResult
-  IPDiagnostics.X_PRPLWARE-COM_DownloadResult.Config
-  IPDiagnostics.X_PRPLWARE-COM_DownloadResult.Process
   IPDiagnostics.X_PRPLWARE-COM_UploadConfig
   IPDiagnostics.X_PRPLWARE-COM_UploadResult
   IPDiagnostics.X_PRPLWARE-COM_UploadResult.Config
@@ -291,6 +293,8 @@ Check that ubus has expected datamodels available:
   ManagementServer.Mapping
   ManagementServer.SMM
   ManagementServer.SMM.DUStateChangeComplete
+  ManagementServer.ScheduleInform
+  ManagementServer.StandbyPolicy
   ManagementServer.State
   ManagementServer.Stats
   ManagementServer.Subscription
@@ -338,6 +342,8 @@ Check that ubus has expected datamodels available:
   PersistentConfiguration.Config
   PersistentConfiguration.Config.Security
   PersistentConfiguration.Service
+  PowerManagement
+  PowerManagement.Standby
   PowerStatus
   PowerStatus.PowerSensor
   ProcessFaults
@@ -395,6 +401,9 @@ Check that ubus has expected datamodels available:
   SoftwareModules.LocalManagement.Action
   SoftwareModules.NetworkConfig
   SoftwareModules.NetworkConfig.Interfaces
+  Swap
+  Swap.Area
+  Swap.ZRAM
   Syslog
   Syslog.Action
   Syslog.Filter
@@ -452,11 +461,16 @@ Check that ubus has expected datamodels available:
   WANManager
   WANManager.WAN
   WiFi
+  WiFi.AFC
+  WiFi.AFC.DeviceDescriptor
+  WiFi.AFC.Location
+  WiFi.AFC.Stats
   WiFi.APMLD
   WiFi.AccessPoint
   WiFi.AutoCommitMgr
   WiFi.AutoNeighbourAddition
   WiFi.Config
+  WiFi.DPPRelay
   WiFi.DaemonMgt
   WiFi.DaemonMgt.Daemon
   WiFi.EndPoint
@@ -479,13 +493,17 @@ Check that ubus has expected datamodels available:
   X_PRPLWARE-COM_Agent.Info
   X_PRPLWARE-COM_Agent.Info.Fronthaul
   X_PRPLWARE-COM_Agent.WPS
+  X_PRPLWARE-COM_Barometer
   X_PRPLWARE-COM_Controller
   X_PRPLWARE-COM_Controller.AgentConnectedEvent
+  X_PRPLWARE-COM_Controller.AgentConnectedEvent.AgentConnected
   X_PRPLWARE-COM_Controller.AgentDisconnectedEvent
+  X_PRPLWARE-COM_Controller.AgentDisconnectedEvent.AgentDisconnected
   X_PRPLWARE-COM_Controller.Configuration
   X_PRPLWARE-COM_Controller.Configuration.QoS
   X_PRPLWARE-COM_Controller.Configuration.TrafficSeparation
   X_PRPLWARE-COM_Controller.SteerEvent
+  X_PRPLWARE-COM_GPS
   X_PRPLWARE-COM_ProcessManager
   X_PRPLWARE-COM_ProcessManager.PWHM
   X_PRPLWARE-COM_ProcessManager.PrplMesh

@@ -29,6 +29,11 @@ Select the inactive firmware bank as test target:
 
   $ IMG=$INACTIVE
 
+Expected Status after a failed download: reconciled back to Available, except
+on QEMU, which has no firmware banks to reconcile (Status stays DownloadFailed):
+
+  $ case "$CI_JOB_NAME" in *QEMU*) EXP_STATUS=DownloadFailed ;; *) EXP_STATUS=Available ;; esac
+
 Check the servers answer 404 and 401:
 
   $ R "curl -s -o /dev/null -w '%{http_code}\n' http://$SERVER_IP:8189/nonexistent.swu"
@@ -36,7 +41,9 @@ Check the servers answer 404 and 401:
   $ R "curl -s -o /dev/null -w '%{http_code}\n' http://$SERVER_IP:8190/fw.swu"
   401
 
-Connection refused is reported as curl error (7):
+Connection refused is reported as curl error (7), then the image state is
+reconciled from the controller (still Available - the failed download does
+not affect the previously flashed image) while BootFailureLog keeps the error:
 
   $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.Download(URL=\"http://$SERVER_IP:9099/fw.swu\",AutoActivate=false)'" 2>&1
   *DeviceInfo.FirmwareImage.*.Download(URL="http://*:9099/fw.swu",AutoActivate=false) (glob)
@@ -45,16 +52,15 @@ Connection refused is reported as curl error (7):
   [
       ""
   ]
-  $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.Status?'"
-  *DeviceInfo.FirmwareImage.*.Status? (glob)
-  DeviceInfo.FirmwareImage.*.Status="DownloadFailed" (glob)
+  $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.Status?'" | grep -c "Status=\"$EXP_STATUS\""
+  1
   $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.BootFailureLog?'"
   *DeviceInfo.FirmwareImage.*.BootFailureLog? (glob)
   DeviceInfo.FirmwareImage.*.BootFailureLog="*\(7\) Error*" (glob)
   $ R "ba-cli 'DeviceInfo.ActiveFirmwareImage?'" | grep -oE "FirmwareImage.$ACTIVE\"" | wc -l | tr -d ' '
   1
 
-DNS resolution failure is reported as curl error (6):
+DNS resolution failure is reported as curl error (6), then reconciled:
 
   $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.Download(URL=\"http://no-such-host.invalid/fw.swu\",AutoActivate=false)'" 2>&1
   *DeviceInfo.FirmwareImage.*.Download(URL="http://no-such-host.invalid/fw.swu",AutoActivate=false) (glob)
@@ -63,16 +69,15 @@ DNS resolution failure is reported as curl error (6):
   [
       ""
   ]
-  $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.Status?'"
-  *DeviceInfo.FirmwareImage.*.Status? (glob)
-  DeviceInfo.FirmwareImage.*.Status="DownloadFailed" (glob)
+  $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.Status?'" | grep -c "Status=\"$EXP_STATUS\""
+  1
   $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.BootFailureLog?'"
   *DeviceInfo.FirmwareImage.*.BootFailureLog? (glob)
   DeviceInfo.FirmwareImage.*.BootFailureLog="*\(6\) Error*" (glob)
   $ R "ba-cli 'DeviceInfo.ActiveFirmwareImage?'" | grep -oE "FirmwareImage.$ACTIVE\"" | wc -l | tr -d ' '
   1
 
-HTTP 401 (no credentials) is reported as 401 Unauthorized:
+HTTP 401 (no credentials) is reported as 401 Unauthorized, then reconciled:
 
   $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.Download(URL=\"http://$SERVER_IP:8190/fw.swu\",AutoActivate=false)'" 2>&1
   *DeviceInfo.FirmwareImage.*.Download(URL="http://*:8190/fw.swu",AutoActivate=false) (glob)
@@ -81,16 +86,15 @@ HTTP 401 (no credentials) is reported as 401 Unauthorized:
   [
       ""
   ]
-  $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.Status?'"
-  *DeviceInfo.FirmwareImage.*.Status? (glob)
-  DeviceInfo.FirmwareImage.*.Status="DownloadFailed" (glob)
+  $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.Status?'" | grep -c "Status=\"$EXP_STATUS\""
+  1
   $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.BootFailureLog?'"
   *DeviceInfo.FirmwareImage.*.BootFailureLog? (glob)
   DeviceInfo.FirmwareImage.*.BootFailureLog="*401 Unauthorized*" (glob)
   $ R "ba-cli 'DeviceInfo.ActiveFirmwareImage?'" | grep -oE "FirmwareImage.$ACTIVE\"" | wc -l | tr -d ' '
   1
 
-HTTP 404 (missing file) is reported as 404 Not Found:
+HTTP 404 (missing file) is reported as 404 Not Found, then reconciled:
 
   $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.Download(URL=\"http://$SERVER_IP:8189/nonexistent.swu\",AutoActivate=false)'" 2>&1
   *DeviceInfo.FirmwareImage.*.Download(URL="http://*:8189/nonexistent.swu",AutoActivate=false) (glob)
@@ -99,11 +103,14 @@ HTTP 404 (missing file) is reported as 404 Not Found:
   [
       ""
   ]
-  $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.Status?'"
-  *DeviceInfo.FirmwareImage.*.Status? (glob)
-  DeviceInfo.FirmwareImage.*.Status="DownloadFailed" (glob)
+  $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.Status?'" | grep -c "Status=\"$EXP_STATUS\""
+  1
   $ R "ba-cli 'DeviceInfo.FirmwareImage.$IMG.BootFailureLog?'"
   *DeviceInfo.FirmwareImage.*.BootFailureLog? (glob)
   DeviceInfo.FirmwareImage.*.BootFailureLog="*404 Not Found*" (glob)
   $ R "ba-cli 'DeviceInfo.ActiveFirmwareImage?'" | grep -oE "FirmwareImage.$ACTIVE\"" | wc -l | tr -d ' '
   1
+
+Clean up the HTTP servers:
+
+  $ kill -9 "$open_pid" "$auth_pid" 2>/dev/null

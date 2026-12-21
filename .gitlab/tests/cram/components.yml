@@ -35,6 +35,8 @@ components:
       - "**/*dataelement*.t"
       - "**/*process-manager*.t"
       - "wifi/**/*.t"
+      - "**/010-network.t"
+      - "**/020-bridging-guest.t"
   # prplos is the implicit remainder; do not add it as a component.
 
 smoke:
@@ -54,6 +56,7 @@ hw_only:
     - "generic/acceleration-plan-components/040-usb-filter.t"
     - "generic/acceleration-plan-components/105-temperature.t"
     - "generic/acceleration-plan-components/120-buttons.t"
+    - "generic/acceleration-plan-components/121-button-key-injection.t"
     - "generic/acceleration-plan-components/122-routing-*.t"
     - "generic/acceleration-plan-components/131-power-management-usb.t"
     - "generic/acceleration-plan-components/154-reboot-service.t"
@@ -138,6 +141,8 @@ selection:
     - {glob: profiles/extender_minimal.yml, component: noop}
     - {glob: profiles/x86_64.yml, boards: [qemu-x86-64], component: full}
     - {glob: profiles/ipq40xx.yml, component: noop}
+    - {glob: profiles/qca_ipq52xx.yml, component: noop}
+    - {glob: profiles/qca_ipq96xx.yml, component: noop}
     - {glob: profiles/mxl_x86.yml, component: noop}
     - {glob: profiles/mxl_x86_sec.yml, component: noop}
     - {glob: profiles/mxl_x86_osp_tb341.yml, component: noop}
