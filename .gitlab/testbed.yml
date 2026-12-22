@@ -1,9 +1,11 @@
 .testbed:
   extends: .dut-lifecycle
   stage: run
-  image: "registry.gitlab.com/prpl-foundation/prplos/ci/containers/testbed/testbed:v1.7.0@sha256:91904f7814afffc7bf042a35b5c1038caf74de49d36ecc10f0e5f3d47ffcde04"
+  image: "registry.gitlab.com/prpl-foundation/prplos/ci/containers/testbed/testbed:v1.7.1@sha256:b1b2c5e1a69a1ba8dbd72809ef2d22f4e4e2fba357b2158cb4d3d85a1c6d8480"
   timeout: 91 minutes
   variables:
+    RUNNER_SCRIPT_TIMEOUT: 4860s
+    RUNNER_AFTER_SCRIPT_TIMEOUT: 5m
     DUT_WAN_INTERFACE: eth1
     TESTBED_MNG_INTERFACE: enp1s0
     TESTBED_LAN_INTERFACE: enp2s0
@@ -13,6 +15,8 @@
     PACKAGE_DIR: bin/packages
     DUT_ARCH_PACKAGES_PATH: $PACKAGE_DIR/${DUT_ARCH}_${DUT_CPU_TYPE}_${DUT_CPU_SUBTYPE}
     TARGET_LAN_IP: 192.168.1.1
+    TARGET_WAN_IP: 10.0.0.2
+    TESTBED_WAN_IP: 10.0.0.1
     TARGET_LAN_TEST_HOST: 192.168.1.2
     DUT_SSH_CONNECT_TIMEOUT: 30
     DUT_SSH_CONNECT_ATTEMPTS: 3
@@ -20,7 +24,11 @@
     DUT_TR181_LAN_INTERFACE: Device.Ethernet.Link.3.
     DUT_OBUSPA_VERBOSE_LEVEL: ''
     DUT_OBUSPA_PROTOCOL_TRACE: ''
-    TEST_SETUP_TEARDOWN_DURATION: 360
+    # 720 s = 120 s script tail + 300 s after_script + 300 s upload.
+    # Runner cap verified by job 17927787136.
+    # Upload: 172.246 s (job 17824766078) + 120 s, rounded up to 10 s.
+    # Keep all three terms; do not lower this to the measured teardown time.
+    TEST_TEARDOWN_RESERVE: 720
     CRAM_REMOTE_COMMAND: ssh -n root@$TARGET_LAN_IP
     CRAM_REMOTE_COPY: scp -O -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
     CRAM_TEST_SUITE: |
@@ -36,7 +44,8 @@
 
   before_script:
     - source .gitlab/scripts/helpers.sh
-    - section_start "cdrouter-cleanup" "CDRouter Cleanup" "collapsed"
+    - setup_begin
+    - section_start "cdrouter-cleanup" "CDRouter Cleanup" "collapsed" "🔧"
 
     - >
       if echo "$CI_RUNNER_DESCRIPTION" | grep -q testbed-02; then
@@ -45,12 +54,12 @@
 
     - |
       if [ "${TESTBED_CDROUTER_ENABLED:-1}" = "1" ]; then
-        .gitlab/scripts/testbed-cdrouter.py check_connectivity
-        .gitlab/scripts/testbed-cdrouter.py package_stop
+        setup_step "Connect to CDRouter" 90 .gitlab/scripts/testbed-cdrouter.py check_connectivity
+        setup_step "Stop the previous CDRouter package" 65 .gitlab/scripts/testbed-cdrouter.py package_stop
       fi
 
     - section_end "cdrouter-cleanup"
-    - section_start "testbed-setup" "Testbed Setup" "collapsed"
+    - section_start "testbed-setup" "Testbed Setup" "collapsed" "🔧"
 
     - touch .run_failed
 
@@ -59,23 +68,19 @@
     - !reference [.dut-lifecycle.boot, script]
     - !reference [.dut-lifecycle.ready, script]
 
-    - >
-      for dut_init_script in $DUT_INIT_SCRIPTS;
-        do echo "Running $dut_init_script"; "${CI_PROJECT_DIR}/$dut_init_script";
-      done
-
     - section_end "dut-system-info"
-
-  script:
-    - source .gitlab/scripts/helpers.sh
-    - section_start "test-execution" "Test Execution${COMPONENT:+ [$COMPONENT]}" "expanded"
+    - section_start "dut-init" "Device Initialization" "collapsed" "🔧"
 
     - |
-      TEST_CUTOFF_TIMEOUT=$((CI_JOB_TIMEOUT - DUT_SLEEP_AFTER_BOOT - TEST_SETUP_TEARDOWN_DURATION))
-      echo "Job timeout: $CI_JOB_TIMEOUT seconds, test cutoff timeout: $TEST_CUTOFF_TIMEOUT seconds"
+      setup_step "Initialize the device" 240 bash -ec '
+        for dut_init_script in $DUT_INIT_SCRIPTS; do
+          echo "Running $dut_init_script"
+          "${CI_PROJECT_DIR}/$dut_init_script"
+        done
+      '
 
     - |
-      rm -fr .run_check_failed
+      rm -fr .run_check_failed .run_check_cutoff
 
       run_check() {
         "$@" || {
@@ -91,36 +96,96 @@
           fi
           for status in "${statuses[@]}"; do
             if [ "$status" -ne 0 ]; then
+              if [ "$status" -eq 86 ] && [ -f .run_check_cutoff ]; then
+                continue
+              fi
               log_error "run_check: ${command[*]} | FAILED! (status: $status)" | tee -a .run_check_failed
             fi
           done
         }
       }
 
-      run_check ssh root@$TARGET_LAN_IP 'f=$(logread | grep "procd.*init complete"); echo "${f:-Warning: init is not complete yet,} $(uptime -p)"'
-      run_check ssh root@$TARGET_LAN_IP 'logger -t CI -p local0.info "Testing starts, $(uptime -p)"'
-      run_check \
-        timeout --kill-after=10s --verbose ${TEST_CUTOFF_TIMEOUT}s \
-        python3 -m cram --xunit-file=cram-result-$LABGRID_TARGET.xunit.xml --verbose $CRAM_TEST_SUITE $CRAM_TEST_SUITE_EXTRA | tee cram-result-$LABGRID_TARGET.txt
-      run_check python3 -m cram --xunit-file=cram-result-post-$LABGRID_TARGET.xunit.xml --verbose $CRAM_TEST_SUITE_POST | tee --append cram-result-$LABGRID_TARGET.txt
-      run_check ssh root@$TARGET_LAN_IP 'logger -t CI -p local0.info "Testing finished, $(uptime -p)"'
+      run_check setup_step "Check whether device initialization finished" 30 ssh root@$TARGET_LAN_IP 'f=$(logread | grep "procd.*init complete"); echo "${f:-Warning: init is not complete yet,} $(uptime -p)"'
+      run_check setup_step "Record the start of testing on the device" 30 ssh root@$TARGET_LAN_IP 'logger -t CI -p local0.info "Testing starts, $(uptime -p)"'
+    - section_end "dut-init"
 
-    - section_end "test-execution"
+  script:
+    - source .gitlab/scripts/helpers.sh
+    - setup_finish
+
+    - test_budget
+    - section_start "test-execution" "Test Execution${COMPONENT:+ [$COMPONENT]}" "expanded" "🧪"
 
     - |
-      [ -f .run_check_failed ] && cat .run_check_failed && exit 1
+      run_cram_suite() {
+        local start=$SECONDS rc=0
+        timeout --kill-after=10s --verbose ${TEST_CUTOFF_TIMEOUT}s \
+          python3 -m cram --xunit-file=cram-result-$LABGRID_TARGET.xunit.xml --verbose $CRAM_TEST_SUITE $CRAM_TEST_SUITE_EXTRA || rc=$?
+        if time_limit_reached "$rc" "$start" "$TEST_CUTOFF_TIMEOUT"; then
+          write_outcome cutoff
+          touch .run_check_cutoff
+          rc=86
+        fi
+        return "$rc"
+      }
+      run_check run_cram_suite | tee cram-result-$LABGRID_TARGET.txt
+      if [ -f .run_check_cutoff ]; then
+        tests_finish 86
+      elif [ -f .run_check_failed ]; then
+        tests_finish 1
+      else
+        tests_finish 0
+      fi
+      # Test 45 can wait about 45 s. Leave time for the rest of the post suite.
+      CRAM_POST_TIMEOUT=90
+      if ! [ "$CRAM_POST_TIMEOUT" -gt 0 ]; then
+        log_error "Post suite requires a positive timeout."
+        exit 1
+      fi
+      run_post_suite() {
+        local start=$SECONDS rc=0
+        timeout --kill-after=10 "$CRAM_POST_TIMEOUT" "$@" || rc=$?
+        if [ "$rc" -eq 0 ]; then
+          log_success "Post suite passed ($(format_duration "$((SECONDS - start))"))."
+        elif time_limit_reached "$rc" "$start" "$CRAM_POST_TIMEOUT"; then
+          log_error "Post suite stopped at its time limit of $(format_duration "$CRAM_POST_TIMEOUT")."
+        else
+          log_error "Post suite failed after $(format_duration "$((SECONDS - start))") (exit code $rc)."
+        fi
+        return "$rc"
+      }
+      run_check run_post_suite \
+        python3 -m cram --xunit-file=cram-result-post-$LABGRID_TARGET.xunit.xml --verbose $CRAM_TEST_SUITE_POST | tee --append cram-result-$LABGRID_TARGET.txt
+      run_check ssh root@$TARGET_LAN_IP 'logger -t CI -p local0.info "Testing finished, $(uptime -p)"'
+
+    - |
+      if [ -f .run_check_cutoff ]; then
+        [ ! -f .run_check_failed ] || cat .run_check_failed
+        log_error "The job fails with exit code 86, which means a time limit was reached."
+        exit 86
+      fi
+      if [ -f .run_check_failed ]; then
+        write_outcome tests-failed 1
+        cat .run_check_failed
+        exit 1
+      fi
       rm .run_failed
 
   after_script:
-    - >-
-      curl --fail \
+    - source .gitlab/scripts/helpers.sh
+    - teardown_begin
+    - |
+      teardown_step "Download the cram report merger" 20 curl --fail \
         --output .gitlab/scripts/cram-xunit-merger.py \
-        https://gitlab.com/prpl-foundation/tooling/cram-xunit-merger/-/raw/9bc14318ab88c2a024ad0ff8bf09c21d048e1e3b/cram-xunit-merger.py
+        https://gitlab.com/prpl-foundation/tooling/cram-xunit-merger/-/raw/e9b5075891e8a478ec4bd721608479523ea3c079/cram-xunit-merger.py || true
 
-    - python3 .gitlab/scripts/cram-xunit-merger.py \
-      --output "${CI_PROJECT_DIR}/cram-result-$LABGRID_TARGET.junit.xml" \
-      "${CI_PROJECT_DIR}/cram-result-$LABGRID_TARGET.xunit.xml" \
-      "${CI_PROJECT_DIR}/cram-result-post-$LABGRID_TARGET.xunit.xml" || true
+    - |
+      teardown_step "Recover and merge the cram reports" 20 python3 .gitlab/scripts/cram-xunit-merger.py \
+        --output "${CI_PROJECT_DIR}/cram-result-$LABGRID_TARGET.junit.xml" \
+        "${CI_PROJECT_DIR}/cram-result-$LABGRID_TARGET.xunit.xml" \
+        "${CI_PROJECT_DIR}/cram-result-post-$LABGRID_TARGET.xunit.xml" \
+        --recover-from-log "${CI_PROJECT_DIR}/cram-result-$LABGRID_TARGET.txt" \
+        --post-suite $CRAM_TEST_SUITE_POST || true
 
     - >
       [ "$TMATE_ENABLE_SHELL" = "YES" ] && {
@@ -132,7 +197,9 @@
     - !reference [.dut-lifecycle.recover-ssh, script]
     - !reference [.dut-lifecycle.collect-logs, script]
     - !reference [.dut-lifecycle.extract-debug, script]
-    - mv console_$LABGRID_TARGET console_$LABGRID_TARGET.txt || true
+    - teardown_step "Rename the device console log" 20 mv "console_$LABGRID_TARGET" "console_$LABGRID_TARGET.txt" || true
+
+    - teardown_finish
 
   artifacts:
     expire_in: 1 month
@@ -159,7 +226,7 @@
 
 .cram_component:
   extends: .testbed
-  timeout: 44 minutes
+  timeout: 70 minutes  # need 52..70 min
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       when: never
@@ -171,6 +238,7 @@
     - when: manual
       allow_failure: true
   variables:
+    RUNNER_SCRIPT_TIMEOUT: 3600s  # need 52..70 min
     COMPONENT: prplos
   script:
     - |
@@ -249,6 +317,9 @@
 
 .cram_component_auto:
   extends: .cram_component_auto_selection
+  timeout: 140 minutes  # need 135..138 min
+  variables:
+    RUNNER_SCRIPT_TIMEOUT: 7800s  # need 135..138 min
   before_script:
     - !reference [.cram_component_auto_selection, before_script]
     - !reference [.testbed, before_script]
@@ -258,7 +329,7 @@
 
 lint cram component manifest:
   stage: run
-  image: "registry.gitlab.com/prpl-foundation/prplos/ci/containers/testbed/testbed:v1.7.0@sha256:91904f7814afffc7bf042a35b5c1038caf74de49d36ecc10f0e5f3d47ffcde04"
+  image: "registry.gitlab.com/prpl-foundation/prplos/ci/containers/testbed/testbed:v1.7.1@sha256:b1b2c5e1a69a1ba8dbd72809ef2d22f4e4e2fba357b2158cb4d3d85a1c6d8480"
   needs: []
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
@@ -290,7 +361,7 @@ lint cram component manifest:
 
 .report_cram_selection:
   stage: run
-  image: "registry.gitlab.com/prpl-foundation/prplos/ci/containers/testbed/testbed:v1.7.0@sha256:91904f7814afffc7bf042a35b5c1038caf74de49d36ecc10f0e5f3d47ffcde04"
+  image: "registry.gitlab.com/prpl-foundation/prplos/ci/containers/testbed/testbed:v1.7.1@sha256:b1b2c5e1a69a1ba8dbd72809ef2d22f4e4e2fba357b2158cb4d3d85a1c6d8480"
   script:
     - |
       export GIT_CONFIG_COUNT=1

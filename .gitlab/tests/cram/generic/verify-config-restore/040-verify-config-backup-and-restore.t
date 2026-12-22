@@ -42,7 +42,7 @@ Create Backup of the current configuration:
 Delete or disable the created configuration entries:
 
   $ R "ba-cli -l -j DNS.X_PRPLWARE-COM_Host.$DnsId1.- | sed '/^$/d'"
-  \["DNS.X_PRPLWARE-COM_Host.\d+.","DNS.X_PRPLWARE-COM_Host.\d+.IPAddress."\] (re)
+  \["DNS.X_PRPLWARE-COM_Host.\d+."\] (re)
 
   $ R "ba-cli -l -j Routing.Router.1.IPv4Forwarding.$RouteId1.- | sed '/^$/d'"
   \["Routing.Router.1.IPv4Forwarding.\d+."\] (re)
@@ -140,7 +140,7 @@ Create Backup of the current configuration again:
 Delete or disable the configurations again:
 
   $ R "ba-cli -l -j DNS.X_PRPLWARE-COM_Host.$DnsId2.- | sed '/^$/d'"
-  \["DNS.X_PRPLWARE-COM_Host.\d+.","DNS.X_PRPLWARE-COM_Host.\d+.IPAddress."\] (re)
+  \["DNS.X_PRPLWARE-COM_Host.\d+."\] (re)
 
   $ R "ba-cli -l -j Routing.Router.1.IPv4Forwarding.$RouteId2.- | "\
   > "sed '/^$/d'"
@@ -163,7 +163,7 @@ compares against a known-good baseline:
 
   $ R "ls -ld /etc/config/tr181-dns/odl /etc/config/routing-manager/odl /etc/config/tr181-usermanagement/odl" | awk '{print $1, $3, $4}'
   drwxr-xr-x tr181_app tr181_app
-  drwxr-xr-x tr181_app tr181_app
+  drwxr-xr-x unbound unbound
   drwxr-xr-x tr181_app tr181_app
 
 Set the PersistentConfiguration ImportStatus to None to trigger config apply:
@@ -201,7 +201,7 @@ service silently loses persistence on its next write:
 
   $ R "ls -ld /etc/config/tr181-dns/odl /etc/config/routing-manager/odl /etc/config/tr181-usermanagement/odl" | awk '{print $1, $3, $4}'
   drwxr-xr-x tr181_app tr181_app
-  drwxr-xr-x tr181_app tr181_app
+  drwxr-xr-x unbound unbound
   drwxr-xr-x tr181_app tr181_app
 
 Get the new Instance Ids for the configuration after restore:
@@ -276,7 +276,7 @@ Skip device-info manager until PPW-1787 and PPW-1715 is fixed:
 Delete or disable the configurations again:
 
   $ R "ba-cli -l -j DNS.X_PRPLWARE-COM_Host.$DnsId3.- | sed '/^$/d'"
-  \["DNS.X_PRPLWARE-COM_Host.\d+.","DNS.X_PRPLWARE-COM_Host.\d+.IPAddress."\] (re)
+  \["DNS.X_PRPLWARE-COM_Host.\d+."\] (re)
 
   $ R "ba-cli -l -j Routing.Router.1.IPv4Forwarding.$RouteId3.- | "\
   > "sed '/^$/d'"

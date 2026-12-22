@@ -334,6 +334,30 @@ get_hapd_config() {
           ;;
   esac
 }
+
+# Same as get_hapd_config, but polls until the option has the expected value or the
+# timeout (default 20 s) expires, then prints the last value read.
+# After a controller AccessPointCommit, pWHM rewrites the hostapd config of each radio
+# separately, some seconds apart and in no fixed order, so a fixed sleep can read a
+# radio's config before it is rewritten.
+wait_hapd_config() {
+  local target_iface="$1"
+  local target_param="$2"
+  local expected="$3"
+  local timeout="${4:-20}"
+  local start=$(date +%s)
+  local result
+
+  while :; do
+    result=$(get_hapd_config "$target_iface" "$target_param")
+    [ "$result" = "$expected" ] && break
+    [ $(($(date +%s) - start)) -ge "$timeout" ] && break
+    sleep 1
+  done
+
+  R logger -t cram "wait_hapd_config: $target_param of $target_iface='$result' after $(($(date +%s) - start))s"
+  echo "$result"
+}
 #
 # APMLD helpers
 #
@@ -392,7 +416,9 @@ get_interface_name() {
 get_link_info() {
   local itf=$1
   R logger -t cram "get_link_info: interface ${1}"
-  R "iw dev ${itf} info" | grep -e addr -e channe -e link | sed 's/^[ \t]*//' | sed 's/:*$//' | sort | uniq
+  # newer iw (e.g. MediaTek) prints "MLD with links:" / "- link ID N link addr M": bring it to the "link N" / "addr M" form
+  R "iw dev ${itf} info" | grep -e addr -e channe -e link | sed 's/^[ \t]*//' | sed 's/:*$//' \
+    | sed -e '/^MLD with links/d' -e 's/^- link ID *\([0-9]*\) link addr \(.*\)$/link \1\naddr \2/' | sort | uniq
 }
 
 # print main link interface name from MAC address
@@ -444,6 +470,27 @@ read_hostapd_inodes(){
 # Out : sorted list of wpa_supplicant socket names
 ls_wpa_sockets () {
   R "ls /var/run/wpa_supplicant/ 2>/dev/null" | grep wlan | sort
+}
+
+# Wait until the wpa_supplicant ctrl sockets match the expected list, or timeout
+# In : expected interface names (none = no socket), timeout in seconds via WPA_SOCKETS_TIMEOUT (default 10)
+# Out : sorted list of wpa_supplicant socket names
+wait_wpa_sockets() {
+  local expected=$(printf '%s\n' "$@" | sed '/^$/d' | sort | tr '\n' ' ')
+  local timeout="${WPA_SOCKETS_TIMEOUT:-10}"
+
+  # poll on the board in a single remote call to avoid one ssh round trip per iteration
+  R "t0=\$(cut -d' ' -f1 /proc/uptime)
+    end=\$((\${t0%.*} + $timeout + 1))
+    while :; do
+      sleep 0.5 2>/dev/null || sleep 1
+      cur=\$(ls /var/run/wpa_supplicant/ 2>/dev/null | grep wlan | sort | tr '\n' ' ')
+      [ \"\$cur\" = '$expected' ] && break
+      now=\$(cut -d. -f1 /proc/uptime)
+      [ \$now -ge \$end ] && break
+    done
+    for s in \$cur; do echo \$s; done
+    logger -t cram \"wait_wpa_sockets: '\$(echo \$cur)' after \$(awk -v t0=\$t0 '{print \$1 - t0}' /proc/uptime)s\""
 }
 
 # Print sorted list of wpa_supplicant socket inodes and paths
@@ -608,6 +655,29 @@ prplmesh_stop() {
 }
 
 #
+# Poll Agent State until it is Operational or timeout occurs
+# In : (optional : max timeout; default :15)
+# Out : "Agent Operational" for success, "Agent Not Operational" for failure;
+prplmesh_agent_poll_operational() {
+  local res
+  local timeout=${1:-15}
+
+  while [ $timeout -gt 0 ]; do
+    res=$(R "ba-cli X_PRPLWARE-COM_Agent.Info.CurrentState? | grep -v '>' | grep 'OPERATIONAL' | wc -l")
+    if [ $res -eq 1 ]; then
+      echo "Agent Operational"
+      break
+    fi
+    timeout=$((timeout-1))
+    sleep 1
+  done
+
+  if [ ! $res -eq 1 ]; then
+    echo "Agent Not Operational"
+  fi
+}
+
+#
 ################ Testbed configuration helpers ##################
 #
 
@@ -699,6 +769,19 @@ check_default_ap_status() {
         'Device.WiFi.AccessPoint.9.Status="Disabled"'
 }
 
+# Is the DUT the Nokia Valyrian (Airoha SoC with a MediaTek MT7996 radio)?
+# Out : exit status 0 if Valyrian
+is_valyrian_platform() {
+    R "cat /proc/device-tree/model 2>/dev/null" | tr -d '\0' | grep -q "Nokia Valyrian"
+}
+
+# Is the DUT a platform with a MediaTek radio (e.g. Arcadyan Mozart, Nokia Valyrian)?
+# Radio.*.ChipsetVendor is empty on MediaTek, so check the device tree model.
+# Out : exit status 0 if MediaTek
+is_mediatek_platform() {
+    R "cat /proc/device-tree/model 2>/dev/null" | tr -d '\0' | grep -qE "MediaTek|Nokia Valyrian"
+}
+
 # Check default SSIDs
 #
 check_default_ap_ssid() {
@@ -727,6 +810,28 @@ check_default_ap_ssid() {
             'Device.WiFi.SSID.17.SSID="backhaul_(4C:BA:7D|A8:C2:46|AC:9A:96):[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}"' \
             'Device.WiFi.SSID.18.SSID="backhaul_(4C:BA:7D|A8:C2:46|AC:9A:96):[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}"' \
             'Device.WiFi.SSID.19.SSID="backhaul_(4C:BA:7D|A8:C2:46|AC:9A:96):[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}"'
+    elif is_valyrian_platform; then
+        check_output get_ap_ssid -- \
+            'Device.WiFi.SSID.1.SSID="prplOS"' \
+            'Device.WiFi.SSID.3.SSID="prplOS-guest"' \
+            'Device.WiFi.SSID.4.SSID="prplOS"' \
+            'Device.WiFi.SSID.6.SSID="prplOS-guest"' \
+            'Device.WiFi.SSID.7.SSID="prplOS"' \
+            'Device.WiFi.SSID.9.SSID="prplOS-guest"' \
+            'Device.WiFi.SSID.15.SSID="backhaul_6C:91:88:[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}"' \
+            'Device.WiFi.SSID.16.SSID="backhaul_6C:91:88:[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}"' \
+            'Device.WiFi.SSID.17.SSID="backhaul_6C:91:88:[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}"'
+    elif is_mediatek_platform; then
+        check_output get_ap_ssid -- \
+            'Device.WiFi.SSID.1.SSID="prplOS"' \
+            'Device.WiFi.SSID.3.SSID="prplOS-guest"' \
+            'Device.WiFi.SSID.4.SSID="prplOS"' \
+            'Device.WiFi.SSID.6.SSID="prplOS-guest"' \
+            'Device.WiFi.SSID.7.SSID="prplOS"' \
+            'Device.WiFi.SSID.9.SSID="prplOS-guest"' \
+            'Device.WiFi.SSID.14.SSID="backhaul_(1C:F4:3F|20:37:F0):[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}"' \
+            'Device.WiFi.SSID.15.SSID="backhaul_(1C:F4:3F|20:37:F0):[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}"' \
+            'Device.WiFi.SSID.16.SSID="backhaul_(1C:F4:3F|20:37:F0):[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}"'
     else
         echo "check_default_ap_ssid: unknown platform"
         R logger -t cram "check_default_ap_ssid: unknown platform ${vendor_output}"
@@ -762,6 +867,17 @@ check_default_ap_mldunit() {
         'Device.WiFi.SSID.[0-9]+.MLDUnit=-1' \
         'Device.WiFi.SSID.[0-9]+.MLDUnit=-1' \
         'Device.WiFi.SSID.[0-9]+.MLDUnit=-1'
+    elif is_mediatek_platform; then
+      check_output get_ap_mldunit -- \
+        'Device.WiFi.SSID.[0-9]+.MLDUnit=0' \
+        'Device.WiFi.SSID.[0-9]+.MLDUnit=1' \
+        'Device.WiFi.SSID.[0-9]+.MLDUnit=0' \
+        'Device.WiFi.SSID.[0-9]+.MLDUnit=1' \
+        'Device.WiFi.SSID.[0-9]+.MLDUnit=0' \
+        'Device.WiFi.SSID.[0-9]+.MLDUnit=1' \
+        'Device.WiFi.SSID.[0-9]+.MLDUnit=2' \
+        'Device.WiFi.SSID.[0-9]+.MLDUnit=2' \
+        'Device.WiFi.SSID.[0-9]+.MLDUnit=2'
     else
         echo "check_default_ap_mldunit: unknown platform"
         R logger -t cram "check_default_ap_mldunit: unknown platform ${vendor_output}"
@@ -801,6 +917,25 @@ set_default_ap_mldunit() {
   elif echo "$vendor_output" | grep -qE "MaxLinear"; then
     # Actually MLDUnits are not set on OSPv2
     R logger -t cram "set_default_ap_mldunit: MLDUnits are not set on OSPv2"
+  elif is_mediatek_platform; then
+    check_output R 'ba-cli -l Device.WiFi.AccessPoint.1.SSIDReference+.MLDUnit=0  | sed '/^$/d'' -- \
+      '0'
+    check_output R 'ba-cli -l Device.WiFi.AccessPoint.2.SSIDReference+.MLDUnit=1  | sed '/^$/d'' -- \
+      '1'
+    check_output R 'ba-cli -l Device.WiFi.AccessPoint.3.SSIDReference+.MLDUnit=0  | sed '/^$/d'' -- \
+      '0'
+    check_output R 'ba-cli -l Device.WiFi.AccessPoint.4.SSIDReference+.MLDUnit=1  | sed '/^$/d'' -- \
+      '1'
+    check_output R 'ba-cli -l Device.WiFi.AccessPoint.5.SSIDReference+.MLDUnit=0  | sed '/^$/d'' -- \
+      '0'
+    check_output R 'ba-cli -l Device.WiFi.AccessPoint.6.SSIDReference+.MLDUnit=1  | sed '/^$/d'' -- \
+      '1'
+    check_output R 'ba-cli -l Device.WiFi.AccessPoint.7.SSIDReference+.MLDUnit=2  | sed '/^$/d'' -- \
+      '2'
+    check_output R 'ba-cli -l Device.WiFi.AccessPoint.8.SSIDReference+.MLDUnit=2  | sed '/^$/d'' -- \
+      '2'
+    check_output R 'ba-cli -l Device.WiFi.AccessPoint.9.SSIDReference+.MLDUnit=2  | sed '/^$/d'' -- \
+      '2'
   else
       echo "set_default_ap_mldunit: unknown platform ${vendor_output}"
       R logger -t cram "set_default_ap_mldunit: unknown platform ${vendor_output}"
